@@ -1,0 +1,63 @@
+# Runs the checks and starts the app from a fresh copy. It uses no secrets, no AI and no personal data.
+#
+# Public repository: Linux, Windows and macOS on every push and pull request (free there).
+# Private repository: a push runs Linux only, because the free monthly allowance pays for each minute and macOS costs
+# about ten times Linux. "Run workflow" on the Actions page runs all three.
+name: Checks
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.event.repository.private && github.event_name == 'push') && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code, a commit can't.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Linux checks the oldest Node.js the app accepts, the others the current long-term one.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.os == 'ubuntu-latest' && 22 || 24 }}
+          cache: npm
+
+      # The tests that build PDFs skip themselves without LaTeX: Linux has it, so they run once.
+      - name: Install LaTeX and the PDF tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended poppler-utils
+
+      - name: Install the packages
+        id: install
+        run: npm ci --no-audit --no-fund
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        if: runner.os == 'Linux'
+        run: npm run lint -- --max-warnings 0
+      - name: Tests
+        run: npm test
+      # Runs even when a check above failed, so one run tells everything.
+      - name: Start the app as a new user would
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run smoke

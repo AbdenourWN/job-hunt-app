@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- A made-up application form shaped like Greenhouse's job boards, for the tests: custom dropdowns that open on
+     click (one that searches as you type), file inputs hidden behind "Attach" buttons as on the real boards (a hidden
+     "Attach" label beside each, the name on the group around it, the buttons swapped for the file's name), a phone field with a
+     country-code picker, a diversity question, a consent box, and a Submit button that counts every submit. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Job Application for Junior Backend Engineer at Acme</title>
+    <style>
+      .field { margin: 12px 0; }
+      [role="listbox"] { border: 1px solid #ccc; }
+      [role="listbox"][hidden] { display: none; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    </style>
+  </head>
+  <body>
+    <h1>Junior Backend Engineer</h1>
+    <form id="application">
+      <div class="field"><label for="first_name">First Name*</label><input id="first_name" required /></div>
+      <div class="field"><label for="last_name">Last Name*</label><input id="last_name" required /></div>
+      <div class="field"><label for="email">Email*</label><input id="email" type="email" required /></div>
+      <div class="field">
+        <label for="phone">Phone*</label>
+        <div class="iti"><div role="combobox" class="iti__selected-country" tabindex="0">+1</div><input id="phone" type="tel" required /></div>
+      </div>
+      <div class="field">
+        <div role="group" aria-labelledby="upload-label-resume" class="file-upload">
+          <div id="upload-label-resume" class="label upload-label">Resume/CV*</div>
+          <div class="file-upload__wrapper">
+            <div class="button-container">
+              <div class="secondary-button"><div><button type="button">Attach</button><label class="visually-hidden" for="resume">Attach</label><input id="resume" class="visually-hidden" type="file" accept=".pdf" /></div></div>
+              <p class="file-upload__filetypes">Accepted file types: pdf</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <div role="group" aria-labelledby="upload-label-cover_letter" class="file-upload">
+          <div id="upload-label-cover_letter" class="label upload-label">Cover Letter</div>
+          <div class="file-upload__wrapper">
+            <div class="button-container">
+              <div class="secondary-button"><div><button type="button">Attach</button><label class="visually-hidden" for="cover_letter">Attach</label><input id="cover_letter" class="visually-hidden" type="file" accept=".pdf" /></div></div>
+              <p class="file-upload__filetypes">Accepted file types: pdf</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label for="linkedin">LinkedIn Profile</label><input id="linkedin" /></div>
+      <div class="field">
+        <label id="loc-label">Location (City)*</label>
+        <div class="select__control"><span class="value"></span><input role="combobox" id="loc" aria-labelledby="loc-label" aria-autocomplete="list" autocomplete="off" /></div>
+        <div id="loc-list" role="listbox" hidden></div>
+      </div>
+      <div class="field">
+        <label id="visa-label">Will you now or in the future require sponsorship for employment visa status?*</label>
+        <div class="select__control"><span class="value"></span><input role="combobox" id="visa" aria-labelledby="visa-label" aria-autocomplete="list" autocomplete="off" /></div>
+        <div id="visa-list" role="listbox" hidden></div>
+      </div>
+      <div class="field"><label for="why">Why do you want to work at Acme?*</label><textarea id="why" required></textarea></div>
+      <div class="field">
+        <label for="source">How did you hear about this job?</label>
+        <select id="source"><option value="">Select...</option><option>LinkedIn</option><option>freehire</option><option>A friend</option></select>
+      </div>
+      <div class="field">
+        <label for="gender">Gender</label>
+        <select id="gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Decline to self-identify</option></select>
+      </div>
+      <div class="field"><label><input type="checkbox" id="privacy" /> I agree to the privacy policy</label></div>
+      <button type="submit">Submit application</button>
+    </form>
+    <script>
+      window.submits = 0;
+      // Once a file is attached the buttons and the input are gone: the page shows the file's name instead.
+      window.attached = {};
+      for (const input of document.querySelectorAll("input[type=file]")) {
+        input.addEventListener("change", () => {
+          const name = input.files[0].name;
+          window.attached[input.id] = name;
+          input.closest(".file-upload__wrapper").innerHTML = "<div class='file-upload__filename'>" + name + "</div><button type='button'>Remove</button>";
+        });
+      }
+      document.getElementById("application").addEventListener("submit", (e) => {
+        e.preventDefault();
+        window.submits++;
+      });
+      // A react-select-like dropdown: the list shows on click (or, for a place search, only after typing, with a delay).
+      function combo(id, options, search) {
+        const input = document.getElementById(id);
+        const list = document.getElementById(id + "-list");
+        const shown = input.parentElement.querySelector(".value");
+        input.setAttribute("aria-controls", list.id);
+        const render = (q) => {
+          list.innerHTML = "";
+          for (const o of options.filter((x) => x.toLowerCase().includes(q.toLowerCase()))) {
+            const d = document.createElement("div");
+            d.setAttribute("role", "option");
+            d.textContent = o;
+            d.addEventListener("click", () => {
+              shown.textContent = o;
+              input.value = "";
+              list.hidden = true;
+            });
+            list.appendChild(d);
+          }
+          list.hidden = false;
+        };
+        input.addEventListener("click", () => {
+          if (!search) render("");
+        });
+        input.addEventListener("input", () => setTimeout(() => render(input.value), search ? 400 : 0));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") list.hidden = true;
+        });
+      }
+      combo("loc", ["Exampletown, Nowhere", "Exampleville, Elsewhere", "Berlin, Germany"], true);
+      combo("visa", ["Yes", "No"], false);
+    </script>
+  </body>
+</html>

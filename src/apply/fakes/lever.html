@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- A made-up form shaped like Lever's: one name field, a visible upload, a radio group, a checkbox group, an
+     open question, and a second step that is still hidden (the app must leave it alone). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Acme - Junior Backend Engineer</title>
+  </head>
+  <body>
+    <form id="application">
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" /></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" /></div>
+      <div class="field"><label for="resume">Resume/CV</label><input id="resume" name="resume" type="file" /></div>
+      <div class="field"><label for="github">GitHub URL</label><input id="github" name="urls[GitHub]" /></div>
+      <fieldset>
+        <legend>Are you legally authorized to work in the European Union?</legend>
+        <label><input type="radio" name="authorized" value="yes" /> Yes</label>
+        <label><input type="radio" name="authorized" value="no" /> No</label>
+      </fieldset>
+      <fieldset>
+        <legend>Which languages do you speak at work level?</legend>
+        <label><input type="checkbox" name="languages" value="en" /> English</label>
+        <label><input type="checkbox" name="languages" value="fr" /> French</label>
+        <label><input type="checkbox" name="languages" value="de" /> German</label>
+      </fieldset>
+      <div class="field"><label for="comments">Additional information</label><textarea id="comments" name="comments"></textarea></div>
+      <section id="step-2" style="display: none">
+        <div class="field"><label for="later">A question on the next step</label><input id="later" /></div>
+      </section>
+      <button type="submit">Submit application</button>
+    </form>
+    <script>
+      window.submits = 0;
+      document.getElementById("application").addEventListener("submit", (e) => {
+        e.preventDefault();
+        window.submits++;
+      });
+    </script>
+  </body>
+</html>

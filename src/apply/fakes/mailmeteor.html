@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fake email finder</title>
+  </head>
+  <body>
+    <!-- Built like Mailmeteor's finder: two fields, a button, then a result box with a status chip. No check. -->
+    <form id="email-finder-form">
+      <label for="fullName">Find an email address by name:</label>
+      <input id="fullName" name="fullName" type="text" placeholder="Full name..." />
+      <input id="domain" name="domain" type="text" placeholder="company.com" />
+      <button type="submit">FIND EMAIL</button>
+    </form>
+    <div id="result"></div>
+    <script>
+      document.getElementById("email-finder-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = document.getElementById("fullName").value.trim();
+        const domain = document.getElementById("domain").value.trim();
+        const box = document.getElementById("result");
+        box.innerHTML = '<div class="email-result-avatar"><span class="spinner-border"></span></div><h5 class="email-finder__text"><span>Searching...</span></h5>';
+        setTimeout(() => {
+          if (/nobody/i.test(name)) {
+            box.innerHTML = '<div class="email-result-avatar"></div><h5 class="email-finder__text"><span>No results found</span></h5><span class="text-secondary">We could not find an email.</span>';
+          } else if (/broken/i.test(name)) {
+            box.innerHTML = '<div class="email-result-avatar"></div><h5 class="email-finder__text"><span>Oops, it didn\'t work</span></h5><span class="text-secondary">An unexpected error occurred. Please try again.</span>';
+          } else {
+            const [first, ...rest] = name.toLowerCase().split(" ");
+            const status = /risky/i.test(name) ? "Risky" : "Valid";
+            box.innerHTML =
+              '<div class="email-result-avatar"><span>DT</span></div>' +
+              '<h5 class="email-finder__text mb-0"><span class="text-capitalize">' + name + "</span></h5>" +
+              '<div class="chip">' + status + "</div>" +
+              '<span class="email-finder__text text-secondary">' + first + "." + rest.join("") + "@" + domain + "</span>";
+          }
+        }, 300);
+      });
+    </script>
+  </body>
+</html>

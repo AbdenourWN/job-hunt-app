@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* The palette: one blue accent, white cards on a light grey page. The app runs in dark
+   (layout.tsx puts .dark on <html>); these are shadcn's light values, kept so nothing is undefined. */
+:root {
+  --background: #f6f7f9;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #2348d8;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f3;
+  --secondary-foreground: #111827;
+  --muted: #eef0f3;
+  --muted-foreground: #4b5563;
+  --accent: #e6edfd;
+  --accent-foreground: #1e3fa8;
+  --destructive: #b91c1c;
+  --border: #e3e6eb;
+  --input: #c9ced6;
+  --ring: #2348d8;
+  --chart-1: #2348d8;
+  --chart-2: #7c3aed;
+  --chart-3: #0891b2;
+  --chart-4: #b45309;
+  --chart-5: #4b5563;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #374151;
+  --sidebar-primary: #2348d8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6edfd;
+  --sidebar-accent-foreground: #1e3fa8;
+  --sidebar-border: #e3e6eb;
+  --sidebar-ring: #2348d8;
+  --tone-green-bg: #e3f4ec;
+  --tone-green-fg: #0f5e3c;
+  --tone-blue-bg: #e6edfd;
+  --tone-blue-fg: #1e3fa8;
+  --tone-violet-bg: #f1e8fd;
+  --tone-violet-fg: #5b21b6;
+  --tone-orange-bg: #fdeedc;
+  --tone-orange-fg: #8a4100;
+  --tone-gray-bg: #eef0f3;
+  --tone-gray-fg: #374151;
+  --tone-red-bg: #fce7e7;
+  --tone-red-fg: #9b1c1c;
+  /* The brand: blue running into violet and cyan, for the logo, the main buttons, live work and the best scores. */
+  --brand-1: #2348d8;
+  --brand-2: #7c3aed;
+  --brand-3: #0891b2;
+  --glow: rgb(35 72 216 / 0.08);
+  --glow-2: rgb(124 58 237 / 0.06);
+  /* Chart series, in this fixed order (drafts, fit checks, other): the dataviz skill's first three
+     categorical slots, validated for colour-blind separation and contrast on the card. */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+}
+
+/* Dark: navy surfaces and light blue accent. Text keeps 4.5:1 on its surface. */
+.dark {
+  color-scheme: dark;
+  --background: #0b0f17;
+  --foreground: #e5e7eb;
+  --card: #121826;
+  --card-foreground: #e5e7eb;
+  --popover: #161d2c;
+  --popover-foreground: #e5e7eb;
+  --primary: #8ea2ff;
+  --primary-foreground: #0b1020;
+  --secondary: #1c2433;
+  --secondary-foreground: #e5e7eb;
+  --muted: #1c2433;
+  --muted-foreground: #9ca3af;
+  --accent: #1e2a4a;
+  --accent-foreground: #c7d2fe;
+  --destructive: #f87171;
+  --border: #263042;
+  --input: #334055;
+  --ring: #8ea2ff;
+  --chart-1: #8ea2ff;
+  --chart-2: #c4a1ff;
+  --chart-3: #67e8f9;
+  --chart-4: #fcd34d;
+  --chart-5: #9ca3af;
+  --sidebar: #0d121c;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #8ea2ff;
+  --sidebar-primary-foreground: #0b1020;
+  --sidebar-accent: #1a2340;
+  --sidebar-accent-foreground: #dfe5ff;
+  --sidebar-border: #1f2838;
+  --sidebar-ring: #8ea2ff;
+  --tone-green-bg: rgb(52 211 153 / 0.14);
+  --tone-green-fg: #6ee7b7;
+  --tone-blue-bg: rgb(129 140 248 / 0.16);
+  --tone-blue-fg: #a5b4fc;
+  --tone-violet-bg: rgb(192 132 252 / 0.15);
+  --tone-violet-fg: #d8b4fe;
+  --tone-orange-bg: rgb(251 191 36 / 0.14);
+  --tone-orange-fg: #fcd34d;
+  --tone-gray-bg: rgb(255 255 255 / 0.08);
+  --tone-gray-fg: #d1d5db;
+  --tone-red-bg: rgb(248 113 113 / 0.14);
+  --tone-red-fg: #fca5a5;
+  --brand-1: #8ea2ff;
+  --brand-2: #c4a1ff;
+  --brand-3: #67e8f9;
+  --glow: rgb(142 162 255 / 0.11);
+  --glow-2: rgb(196 161 255 / 0.08);
+  /* Validated against the card (#121826): every check passes. */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply text-foreground;
+    /* Two soft lights at the top of the page, fixed so they stay put while it scrolls. */
+    background:
+      radial-gradient(900px 520px at 12% -12%, var(--glow), transparent 70%),
+      radial-gradient(760px 460px at 96% -8%, var(--glow-2), transparent 70%),
+      var(--background);
+    background-attachment: fixed;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+}
+
+/* The brand gradient as a background (buttons, the logo, progress) and as text. */
+@utility bg-brand {
+  background-image: linear-gradient(120deg, var(--brand-1) 0%, var(--brand-2) 55%, var(--brand-3) 100%);
+}
+@utility text-brand {
+  background-image: linear-gradient(120deg, var(--brand-1) 0%, var(--brand-2) 55%, var(--brand-3) 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+/* A light sweeping across a bar while work runs. */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility animate-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+/* Rows and tiles rise into place when a page opens; a style="animation-delay" staggers them. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* A score ring draws itself from empty. */
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+@utility animate-ring {
+  animation: ring-draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

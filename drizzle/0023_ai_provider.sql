@@ -1,0 +1,1 @@
+ALTER TABLE `claude_calls` ADD `provider` text DEFAULT 'claude' NOT NULL;

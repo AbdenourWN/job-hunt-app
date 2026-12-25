@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Career Opportunities: Backend Engineer (1)</title>
+    <style>
+      .displayNone { display: none; }
+      .attachmentBtn { display: inline-block; width: 150px; height: 120px; border: 1px solid #ccc; margin: 8px; }
+      .globalCallout { position: absolute; top: 40px; left: 40px; background: #fff; border: 1px solid #999; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <!-- Like SAP SuccessFactors: no file input on the page; a tile's "+" opens a popup holding one, which uploads at once. -->
+    <form id="form" onsubmit="window.submits++; return false;">
+      <p>Accepted file types: DOCX, PDF, Image and Text</p>
+      <div>
+        <span id="67:">* Resume / CV:</span>
+        <div id="75:_requiredfieldWrapper">
+          <div id="75:_attach" class="attachmentBtn">
+            <div id="75:_attachSuccess" role="alert" class="attachSuccessIcon displayNone"><span>File is uploaded successfully</span></div>
+            <div id="75:_attachLabel" class="attachmentLabel"><span>Upload a Resume</span></div>
+            <div class="attachActions">
+              <span id="75:_ariaActionLabel" class="hidden">Upload a Resume Opens a dialog</span>
+              <span id="75:_attachIcon" class="addAttachments" role="button" tabindex="0" aria-labelledby="67: 75:_ariaActionLabel">+</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span id="68:">Cover Letter:</span>
+        <div id="77:_attach" class="attachmentBtn">
+          <div id="77:_attachSuccess" role="alert" class="attachSuccessIcon displayNone"><span>File is uploaded successfully</span></div>
+          <div id="77:_attachLabel" class="attachmentLabel"><span>Attach a Cover Letter</span></div>
+          <div class="attachActions">
+            <span id="77:_ariaActionLabel" class="hidden">Attach a Cover Letter Opens a dialog</span>
+            <span id="77:_attachIcon" class="addAttachments" role="button" tabindex="0" aria-labelledby="68: 77:_ariaActionLabel">+</span>
+          </div>
+        </div>
+      </div>
+      <p>
+        <label for="email">Email Address: *</label>
+        <input id="email" name="email" type="email" required />
+      </p>
+      <button type="submit">Apply</button>
+    </form>
+    <script>
+      window.submits = 0;
+      window.popups = 0;
+      window.attached = {};
+      for (const plus of document.querySelectorAll(".addAttachments")) {
+        plus.addEventListener("click", () => {
+          document.querySelector(".globalCallout")?.remove();
+          window.popups++;
+          const tile = plus.closest(".attachmentBtn");
+          const pop = document.createElement("div");
+          pop.className = "globalCallout";
+          pop.setAttribute("role", "dialog");
+          pop.innerHTML = '<p>Select a source for your file upload</p><label id="pop_label" for="pop_file">Upload from Device</label><input type="file" id="pop_file" class="fileUpload" aria-labelledby="pop_label" />';
+          document.body.appendChild(pop);
+          pop.querySelector("input").addEventListener("change", (e) => {
+            const name = e.target.files[0].name;
+            // The site uploads it, then shows its name and a tick on the tile, and closes the popup.
+            setTimeout(() => {
+              window.attached[tile.id] = name;
+              tile.querySelector("[id$='_attachSuccess']").classList.remove("displayNone");
+              tile.querySelector(".attachmentLabel span").textContent = name;
+              pop.remove();
+            }, 300);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
