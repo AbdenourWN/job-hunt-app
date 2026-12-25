@@ -37,7 +37,7 @@ export function AiPanels() {
   const taskProviders = getSetting(db, "taskProviders");
   return (
     <>
-      <Panel title="Your AIs" description="Claude Code and Codex use your plans through their programs. Add OpenRouter, Gemini, a model on this computer or any OpenAI-style address.">
+      <Panel title="Your AIs" description="Claude Code and Codex use your plans through their programs. Add Claude or OpenAI by API key, OpenRouter, Gemini, a model on this computer or any OpenAI-style address.">
         <AiProviders providers={aiProviders.map((p) => ({ id: p.id, name: p.name, baseUrl: p.baseUrl, keyEnd: p.apiKey ? p.apiKey.slice(-4) : null }))} />
       </Panel>
       <Panel title="Who answers what" description="The AI, model and effort for each kind of request.">

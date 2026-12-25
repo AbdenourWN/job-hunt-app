@@ -52,7 +52,7 @@ export interface CompanyPrefs {
 
 /** Every setting and its default. A setting with no row in the table has its default. */
 export const DEFAULTS = {
-  /** The most AI usage a day in dollars, counting what reports a price: Claude (at API prices) and OpenRouter. 0 means no cap. */
+  /** The most AI usage a day in dollars, counting what has a price: Claude (at API prices), OpenAI by key and OpenRouter. 0 means no cap. */
   dailyCapUsd: 2,
   /** What a collect searches. */
   searches: DEFAULT_SEARCHES as Searches,

@@ -38,7 +38,7 @@ people say about a company) need Claude itself.
   table), each run with what it did, and each Claude request with its tokens, time and cost.
 - **Notifications** (`/notifications`): what's new, each with where to act on it, and desktop pop-ups. See [Notifications](#notifications).
 - **Settings** (`/settings`): Automatic (a switch for each task the app may start by itself), AI (Claude Code, Codex,
-  or an AI you add such as OpenRouter, Gemini, Ollama or LM Studio; which one answers each kind of request, with a
+  or an AI you add such as Claude or OpenAI by API key, OpenRouter, Gemini, Ollama or LM Studio; which one answers each kind of request, with a
   Test button; the daily cap), Search
   (your **location lists** and focus countries, the days, the LinkedIn pages, the sites to skip, and [What you want](#what-you-want)), your saved answers (edit, add, remove), and Profile: an editor
   for your profile (sections the AI reads with every fit check and draft), one for every part of your CV, and one for

@@ -31,7 +31,7 @@ export const GUIDE: Record<SetupStep, StepGuide> = {
   ai: {
     short: "Your AI",
     title: "Pick the AI that reads and writes for you",
-    why: "Scores, drafts, form answers and messages come from an AI you choose: Claude Code or Codex with your own account, or OpenRouter, Gemini or a model running on this computer. Press Test on a row once it's set: the step is done when an AI answers.",
+    why: "Scores, drafts, form answers and messages come from an AI you choose: Claude Code or Codex with your own account, an API key (Claude, OpenAI, OpenRouter, Gemini), or a model running on this computer. Press Test on a row once it's set: the step is done when an AI answers.",
     guides: [
       {
         title: "Claude Code (an API key, or your Claude plan)",
@@ -48,7 +48,8 @@ export const GUIDE: Record<SetupStep, StepGuide> = {
       {
         title: "An AI by API key, or on this computer",
         steps: [
-          { text: "OpenRouter or Gemini: make an API key on their site. Ollama or LM Studio: start it with a model loaded." },
+          { text: "Claude: make a key on platform.claude.com and add credits there. It does everything here, web search included.", link: { href: "https://platform.claude.com/settings/keys", label: "Claude's keys" } },
+          { text: "OpenAI, OpenRouter or Gemini: make an API key on their site. Ollama or LM Studio: start it with a model loaded." },
           { text: "In Your AIs, press Add an AI, pick it and paste the key." },
           { text: "In Who answers what, choose it and a model for each kind of request, then press Test." },
         ],

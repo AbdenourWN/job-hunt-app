@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, Cpu, Gem, Globe, Loader2, Plus, RefreshCw, Save, Search, Server, Sparkles, SquareTerminal, Trash2, X, Zap, type LucideIcon } from "lucide-react";
+import { Bot, Check, CircleAlert, Cpu, Gem, Globe, Loader2, Plus, RefreshCw, Save, Search, Server, Sparkles, SquareTerminal, Trash2, X, Zap, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 import { lookForAis, modelsOf, removeApiProvider, saveApiProvider, saveSpending, saveTaskAi, testAi } from "@/app/ai-actions";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Detected } from "@/ai/detect";
 import { CLAUDE_MODELS, CODEX_MODELS, claudeModel, DEFAULT_CLAUDE_MODEL, EFFORT_LABELS, EFFORTS, type Effort, type ModelInfo } from "@/ai/models";
+import { isClaudeApi } from "@/ai/prices";
 import type { AiTask } from "@/db/settings";
 import { cn } from "@/lib/utils";
 import { apiItem, knownItem, ModelPicker } from "./model-picker";
@@ -55,6 +56,8 @@ interface Preset {
 }
 
 const PRESETS: Preset[] = [
+  { key: "claude-api", name: "Claude API", baseUrl: "https://api.anthropic.com/v1", icon: Sparkles, needsKey: true, hint: "A key from platform.claude.com, without the claude program. You pay for each request, apart from any Claude plan. It can search the web, and the daily cap counts it." },
+  { key: "openai-api", name: "OpenAI API", baseUrl: "https://api.openai.com/v1", icon: Bot, needsKey: true, hint: "A key from platform.openai.com, without the codex program. You pay for each request, apart from any ChatGPT plan. The daily cap counts it." },
   { key: "openrouter", name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", icon: Globe, needsKey: true, hint: "Hundreds of models with one key, some free. It reports each request's price, so the daily cap counts it." },
   { key: "gemini", name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", icon: Gem, needsKey: true, hint: "A Gemini API key from Google AI Studio. Google's OpenAI-style access is still in beta." },
   { key: "ollama", name: "Ollama", baseUrl: "http://localhost:11434/v1", icon: Cpu, needsKey: false, hint: "Models on this computer: free and private, slower, and smaller models make more mistakes." },
@@ -167,7 +170,7 @@ function AddedProvider({ p }: { p: ProviderView }) {
 
 /** Adds an AI from a preset, or changes one: name, address and key. */
 function ProviderForm({ initial, onDone }: { initial?: ProviderView; onDone: () => void }) {
-  const [preset, setPreset] = useState<Preset>(initial ? (PRESETS.find((x) => x.baseUrl && initial.baseUrl.startsWith(x.baseUrl)) ?? PRESETS[4]) : PRESETS[0]);
+  const [preset, setPreset] = useState<Preset>(initial ? (PRESETS.find((x) => x.baseUrl && initial.baseUrl.startsWith(x.baseUrl)) ?? PRESETS.find((x) => x.key === "custom")!) : PRESETS[0]);
   const [name, setName] = useState(initial?.name ?? PRESETS[0].name);
   const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? PRESETS[0].baseUrl);
   const [apiKey, setApiKey] = useState("");
@@ -265,7 +268,7 @@ export function AiProviders({ providers }: { providers: ProviderView[] }) {
             <Tile icon={Sparkles} on={found?.claude.installed !== false} />
             <div className="min-w-0 flex-1">
               <p className="font-medium">Claude Code</p>
-              <p className="text-sm text-muted-foreground">Your Claude login or API key, through the claude program. The only one that searches the web here.</p>
+              <p className="text-sm text-muted-foreground">Your Claude login or API key, through the claude program. Only Claude searches the web here: this way, or by a Claude API key.</p>
             </div>
             <span role="status">
               {!found ? <Status tone="muted" busy>Looking</Status> : found.claude.installed ? <Status tone="green">Installed{found.claude.version ? ` · ${found.claude.version}` : ""}</Status> : <Status tone="red">Not found on this computer</Status>}
@@ -329,7 +332,7 @@ export function AiProviders({ providers }: { providers: ProviderView[] }) {
               </Button>
             </li>
           )}
-          {!providers.length && !local.length && !adding && <li className="text-sm text-muted-foreground">None yet. OpenRouter, Gemini, Ollama, LM Studio or any OpenAI-style address.</li>}
+          {!providers.length && !local.length && !adding && <li className="text-sm text-muted-foreground">None yet. Claude or OpenAI by API key, OpenRouter, Gemini, Ollama, LM Studio or any OpenAI-style address.</li>}
         </ul>
       </section>
     </div>
@@ -342,7 +345,9 @@ function effortChoices(kind: "claude" | "codex" | "api", model: string, info: Mo
     const m = claudeModel(model);
     return { levels: m?.efforts ?? EFFORTS, fallback: `Claude's default${m?.defaultEffort ? ` (${EFFORT_LABELS[m.defaultEffort]})` : ""}` };
   }
-  if (kind === "api" && info?.efforts.length) return { levels: info.efforts, fallback: `The model's default${info.defaultEffort ? ` (${EFFORT_LABELS[info.defaultEffort]})` : ""}` };
+  // A Claude model's levels are known even while its list loads.
+  const known = kind === "api" ? (info ?? claudeModel(model)) : undefined;
+  if (known?.efforts.length) return { levels: known.efforts, fallback: `The model's default${known.defaultEffort ? ` (${EFFORT_LABELS[known.defaultEffort]})` : ""}` };
   return { levels: [], fallback: "" };
 }
 
@@ -380,9 +385,15 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
   };
   const choose = (provider: string) => {
     setResult(null);
-    setV({ ...v, provider, model: provider === "claude" ? DEFAULT_CLAUDE_MODEL : provider === initial.provider ? initial.model : "", effort: provider === "claude" ? "low" : provider === initial.provider ? initial.effort : null });
+    const added = providers.find((p) => p.id === provider);
+    if (provider === "claude" || (added && isClaudeApi(added) && provider !== initial.provider)) return setV({ ...v, provider, model: DEFAULT_CLAUDE_MODEL, effort: "low" });
+    setV({ ...v, provider, model: provider === initial.provider ? initial.model : "", effort: provider === initial.provider ? initial.effort : null });
   };
-  const options = [{ value: "claude", label: "Claude" }, ...(info.web ? [] : [{ value: "codex", label: "Codex" }, ...providers.map((p) => ({ value: p.id, label: p.name }))])];
+  const options = [
+    { value: "claude", label: "Claude Code" },
+    ...(info.web ? [] : [{ value: "codex", label: "Codex" }]),
+    ...providers.filter((p) => !info.web || isClaudeApi(p)).map((p) => ({ value: p.id, label: p.name })),
+  ];
   const effortItems = [...efforts.levels.map((e) => ({ value: e, label: EFFORT_LABELS[e] })), { value: "default", label: efforts.fallback }];
 
   return (
@@ -398,7 +409,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
         <Label htmlFor={`${initial.task}-ai`} className="text-xs text-muted-foreground">
           AI
         </Label>
-        <Select items={options} value={v.provider} onValueChange={(x) => x && choose(String(x))} disabled={info.web}>
+        <Select items={options} value={v.provider} onValueChange={(x) => x && choose(String(x))} disabled={options.length === 1}>
           <SelectTrigger id={`${initial.task}-ai`} className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -440,7 +451,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
           />
         )}
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 grid-cols-1 gap-1.5">
         <Label htmlFor={`${initial.task}-effort`} className="text-xs text-muted-foreground">
           Effort
         </Label>
@@ -505,7 +516,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
 export function TaskAis({ tasks, providers }: { tasks: TaskView[]; providers: ProviderView[] }) {
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-muted-foreground">Test asks the AI one tiny question with the row&apos;s model, before or after you save. Answers are checked against the shape the app needs; an AI other than Claude that gets it wrong is asked once more.</p>
+      <p className="text-sm text-muted-foreground">Test asks the AI one tiny question with the row&apos;s model, before or after you save. Answers are checked against the shape the app needs; an AI other than Claude Code that gets it wrong is asked once more, except for web searches.</p>
       <ul className="grid gap-2">
         {tasks.map((t) => (
           <TaskRow key={`${t.task}-${t.provider}-${t.model}-${t.effort}`} initial={t} providers={providers} />
@@ -535,7 +546,7 @@ export function SpendingForm({ initial }: { initial: { dailyCapUsd: number; draf
       }}
     >
       <div className="grid gap-5 sm:grid-cols-3">
-        {field("dailyCapUsd", "Daily cap", "Dollars, for the AIs that report a price (Claude, OpenRouter). Past it, work waits for midnight. 0 means no cap.", { min: 0, max: 50, step: 0.5 })}
+        {field("dailyCapUsd", "Daily cap", "Dollars, for the AIs with a known price (Claude, OpenAI by key, OpenRouter). Past it, work waits for midnight. 0 means no cap.", { min: 0, max: 50, step: 0.5 })}
         {field("draftMinScore", "Automatic drafts from score", "While automatic drafts are on (Automatic tab), jobs at this fit score or more are drafted after a fit check.", { min: 0, max: 100 })}
         {field("draftsPerDay", "Automatic drafts a day", "Drafts you ask for don't count.", { min: 0, max: 50 })}
       </div>

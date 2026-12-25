@@ -1,9 +1,10 @@
 /**
  * askAI: the only way the app asks an AI anything. One question, an answer in an exact shape, checked against it.
- * Which AI answers depends on the task (Settings, AI): Claude Code, Codex, or an AI you added that speaks the OpenAI
- * chat format (OpenRouter, Ollama, LM Studio…). Every request is recorded in claude_calls with the AI that answered,
- * and none is sent once today's cap is reached. Claude is never asked twice (a retry costs usage); another AI whose
- * answer has the wrong shape is asked once more, told what was wrong: smaller models need it.
+ * Which AI answers depends on the task (Settings, AI): Claude Code, Codex, or an AI you added: Claude by API key, or
+ * one that speaks the OpenAI chat format (OpenAI, OpenRouter, Ollama, LM Studio…). Every request is recorded in
+ * claude_calls with the AI that answered, and none is sent once today's cap is reached. Claude Code is never asked
+ * twice (it already retries by itself), nor is a web search (it costs the most). Another AI whose answer has the wrong
+ * shape is asked once more, told what was wrong: smaller models need it.
  */
 import { z } from "zod";
 import { askClaudeCli, jsonSchemaOf } from "@/claude/ask";
@@ -13,9 +14,11 @@ import type { AppDb } from "@/db/client";
 import { claudeCalls } from "@/db/schema";
 import { getSetting, type AiTask, type ApiProvider } from "@/db/settings";
 import { MustWait } from "@/lib/must-wait";
+import { askClaudeApi } from "./anthropic";
 import { askCodex } from "./codex";
 import { askOpenAi, type Fetcher } from "./openai";
 import type { Effort } from "./models";
+import { isClaudeApi } from "./prices";
 import { dropAddedNulls } from "./strict";
 import type { AdapterAsk, AdapterReply } from "./types";
 
@@ -36,7 +39,7 @@ export interface Ask<S extends z.ZodType> {
   model: Model;
   effort?: Effort;
   runId?: number | null;
-  /** Lets the AI search the web, and nothing else. Only Claude can, for now. */
+  /** Lets the AI search the web, and nothing else. Only Claude can: Claude Code, or Claude by API key. */
   webSearch?: boolean;
   /** Asks this AI instead of the task's: the Test button. */
   provider?: string;
@@ -47,6 +50,9 @@ export type ChosenAi = { kind: "claude"; id: "claude"; name: "Claude" } | { kind
 
 export const CLAUDE: ChosenAi = { kind: "claude", id: "claude", name: "Claude" };
 export const CODEX: ChosenAi = { kind: "codex", id: "codex", name: "Codex" };
+
+/** Whether this AI can search the web here: Claude Code, or Claude by API key. */
+export const searchesWeb = (ai: ChosenAi) => ai.kind === "claude" || (ai.kind === "api" && isClaudeApi(ai.provider));
 
 /** The AI with this id, or null when there is none (an added AI you removed). */
 export function aiById(db: AppDb, id: string): ChosenAi | null {
@@ -87,14 +93,14 @@ export async function askAI<S extends z.ZodType>(db: AppDb, ask: Ask<S>, runner:
   if (cap > 0 && used >= cap) {
     throw new MustWait(`Today's AI cap is reached ($${used.toFixed(2)} of $${cap.toFixed(2)})`, nextMidnight());
   }
-  if (ask.webSearch && ai.kind !== "claude") throw new Error(`${ai.name} can't search the web here: pick Claude for this in Settings, AI`);
+  if (ask.webSearch && !searchesWeb(ai)) throw new Error(`${ai.name} can't search the web here: pick Claude for this in Settings, AI`);
 
   const jsonSchema = jsonSchemaOf(ask.schema);
   const send = (fix?: AdapterAsk["fix"]): Promise<AdapterReply> => {
     const request: AdapterAsk = { system: ask.system, prompt: ask.prompt, jsonSchema, model: ask.model, effort: ask.effort, webSearch: ask.webSearch, fix };
     if (ai.kind === "claude") return askClaudeCli(request, others.claude ?? runner);
     if (ai.kind === "codex") return askCodex(request, others.codex);
-    return askOpenAi(ai.provider, request, others.fetcher);
+    return (isClaudeApi(ai.provider) ? askClaudeApi : askOpenAi)(ai.provider, request, others.fetcher);
   };
 
   let fix: AdapterAsk["fix"];
@@ -120,7 +126,7 @@ export async function askAI<S extends z.ZodType>(db: AppDb, ask: Ask<S>, runner:
     }
     const why = `${ai.name}'s answer did not have the expected shape: ${z.prettifyError(parsed.error).slice(0, 500)}`;
     record(why);
-    if (ai.kind === "claude" || fix) throw new Error(why);
+    if (ai.kind === "claude" || ask.webSearch || fix) throw new Error(why);
     fix = { said: reply.text.slice(0, 20_000), why: z.prettifyError(parsed.error).slice(0, 1000) };
   }
 }

@@ -2,10 +2,12 @@
  * An AI that speaks the OpenAI chat format: OpenRouter (https://openrouter.ai/api/v1), Ollama (http://localhost:11434/v1),
  * LM Studio (http://localhost:1234/v1), Gemini by API key, or any other address. One POST to /chat/completions with our
  * instructions, the question and the answer's shape (response_format json_schema, not strict: the app checks the
- * answer itself). OpenRouter puts the price in usage.cost (credits, 1 credit = $1); the others cost nothing here.
+ * answer itself). OpenRouter puts the price in usage.cost (credits, 1 credit = $1), OpenAI's own API is priced from
+ * its tokens (prices.ts), and the others cost nothing here.
  */
 import type { ApiProvider } from "@/db/settings";
 import { EFFORTS, isEffort, type ModelInfo } from "./models";
+import { costOf, isOpenAiApi, pricesOf } from "./prices";
 import { fixNote, noUsage, readJson, type AdapterAsk, type AdapterReply, type Usage } from "./types";
 
 export type Fetcher = typeof fetch;
@@ -22,7 +24,7 @@ function headers(provider: Pick<ApiProvider, "apiKey">): Record<string, string> 
 }
 
 /** The request body: our instructions, the question, a second try's correction, and the answer's shape. */
-export function chatBody(ask: AdapterAsk) {
+export function chatBody(ask: AdapterAsk, openAi = false): { messages: { role: string; content: string }[]; reasoning?: unknown; [field: string]: unknown } {
   return {
     model: ask.model,
     messages: [
@@ -31,8 +33,8 @@ export function chatBody(ask: AdapterAsk) {
       ...(ask.fix ? [{ role: "assistant", content: ask.fix.said }, { role: "user", content: fixNote(ask.fix.why) }] : []),
     ],
     response_format: { type: "json_schema", json_schema: { name: "answer", strict: false, schema: ask.jsonSchema } },
-    // OpenRouter's way to set effort; only sent for a model whose list entry names effort levels. Its thinking stays out of the answer.
-    ...(ask.effort ? { reasoning: { effort: ask.effort, exclude: true } } : {}),
+    // Only sent for a model whose list entry names effort levels: OpenAI's way, or OpenRouter's, whose thinking stays out of the answer.
+    ...(!ask.effort ? {} : openAi ? { reasoning_effort: ask.effort } : { reasoning: { effort: ask.effort, exclude: true } }),
   };
 }
 
@@ -42,11 +44,12 @@ export function chatUsage(json: Record<string, unknown> | null, asked: string): 
   const details = (usage.prompt_tokens_details ?? {}) as Record<string, unknown>;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
   const cached = n(details.cached_tokens);
+  const written = n(details.cache_write_tokens);
   return {
     model: typeof json?.model === "string" && json.model ? json.model : asked,
-    inputTokens: Math.max(0, n(usage.prompt_tokens) - cached),
+    inputTokens: Math.max(0, n(usage.prompt_tokens) - cached - written),
     cacheReadTokens: cached,
-    cacheWriteTokens: 0,
+    cacheWriteTokens: written,
     outputTokens: n(usage.completion_tokens),
     costUsd: n(usage.cost),
   };
@@ -78,7 +81,7 @@ export async function askOpenAi(provider: ApiProvider, ask: AdapterAsk, fetcher:
     res = await fetcher(`${base(provider.baseUrl)}/chat/completions`, {
       method: "POST",
       headers: headers(provider),
-      body: JSON.stringify(chatBody(ask)),
+      body: JSON.stringify(chatBody(ask, isOpenAiApi(provider))),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
@@ -87,11 +90,14 @@ export async function askOpenAi(provider: ApiProvider, ask: AdapterAsk, fetcher:
   }
   const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   const usage = chatUsage(json, ask.model);
+  const prices = pricesOf(provider);
+  if (prices) usage.costUsd = costOf(prices, ask.model, usage);
   if (!res.ok) {
     const said = errorOf(json) ?? `HTTP ${res.status}`;
+    // OpenAI answers 429 to an empty balance too, and waiting doesn't fill it.
+    if (res.status === 402 || (json?.error as { code?: unknown } | undefined)?.code === "insufficient_quota") return done({ usage, failure: `out of credits: ${said}` });
     if (res.status === 429) return done({ usage, failure: `rate or usage limit: ${said}`, limited: { until: retryAt(res) } });
     if (res.status === 401 || res.status === 403) return done({ usage, failure: `the key was refused: ${said}` });
-    if (res.status === 402) return done({ usage, failure: `out of credits: ${said}` });
     return done({ usage, failure: said });
   }
   const choice = Array.isArray(json?.choices) ? (json.choices[0] as Record<string, unknown> | undefined) : undefined;
@@ -109,13 +115,22 @@ function perMillion(v: unknown): number | null {
 
 /**
  * The models an address offers, with names, prices, context and effort levels when the list has them (OpenRouter's
- * does; Ollama's and LM Studio's only have ids). OpenRouter's list is narrowed to those that can answer in a set shape.
+ * does; Ollama's and LM Studio's only have ids). OpenRouter's list is narrowed to those that can answer in a set shape,
+ * and OpenAI's, which also names its image and sound models, to the text models the app knows the price of.
  */
 export async function listModels(provider: Pick<ApiProvider, "baseUrl" | "apiKey">, fetcher: Fetcher = fetch): Promise<ModelInfo[]> {
   const res = await fetcher(`${base(provider.baseUrl)}/models`, { headers: headers(provider), signal: AbortSignal.timeout(10_000) });
+  if (res.status === 401 || res.status === 403) throw new Error(`the key was refused (HTTP ${res.status})`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   type Entry = { id?: unknown; name?: unknown; context_length?: unknown; supported_parameters?: unknown; pricing?: { prompt?: unknown; completion?: unknown }; reasoning?: { supported_efforts?: unknown; default_effort?: unknown } };
   const json = (await res.json()) as { data?: Entry[] };
+  const prices = pricesOf(provider);
+  if (prices) {
+    const offered = new Set((json.data ?? []).map((m) => m.id));
+    return Object.entries(prices)
+      .filter(([id]) => offered.has(id))
+      .map(([id, p]) => ({ id, name: null, free: false, inPerM: p.in, outPerM: p.out, context: null, efforts: [...EFFORTS], defaultEffort: null }));
+  }
   return (json.data ?? [])
     .filter((m) => !Array.isArray(m.supported_parameters) || m.supported_parameters.includes("structured_outputs") || m.supported_parameters.includes("response_format"))
     .filter((m): m is Entry & { id: string } => typeof m.id === "string" && m.id.length > 0)

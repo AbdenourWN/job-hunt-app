@@ -173,7 +173,7 @@ describe.skipIf(!testBrowser)("filling a form in a throwaway browser", () => {
     PORT = await freePort();
     await startBrowser({ port: PORT, profile, exe: testBrowser, extra: ["--headless=new", "--disable-gpu"] });
     browser = await connect(PORT);
-  }, 30_000);
+  }, 60_000);
 
   afterAll(async () => {
     const session = await browser.newBrowserCDPSession();

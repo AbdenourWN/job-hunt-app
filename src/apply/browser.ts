@@ -85,6 +85,9 @@ export function browserArgs(profile: string, port: number, extra: string[] = [])
   return [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1", "--no-first-run", "--no-default-browser-check", ...extra];
 }
 
+/** A first start with a new profile can be slow on a busy or older computer. */
+const START_WAIT_MS = 30_000;
+
 /**
  * Starts the apply browser unless it already runs, waits for its port and returns it. It runs on its own:
  * closing the app or restarting the worker leaves it open, with your sign-ins and tabs.
@@ -100,13 +103,13 @@ export async function startBrowser(opts: { port?: number; profile?: string; exe?
   const exe = opts.exe ?? chosen!.exe;
   mkdirSync(profile, { recursive: true });
   spawn(exe, browserArgs(profile, opts.port ?? FIXED_PORT() ?? 0, opts.extra), { detached: true, stdio: "ignore" }).unref();
-  for (let i = 0; i < 40; i++) {
+  for (const until = Date.now() + START_WAIT_MS; Date.now() < until; ) {
     await new Promise((r) => setTimeout(r, 250));
     const status = await browserStatus(opts.port, profile);
     if (status.port) return status.port;
   }
   // An apply browser opened some other way (or before a reboot moved the ports) takes the new window itself, without a port.
-  throw new Error(`${chosen?.name ?? "The browser"} started but its debugging port didn't answer within 10 seconds. If the apply browser was already open, close it and try again.`);
+  throw new Error(`${chosen?.name ?? "The browser"} started but its debugging port didn't answer within ${START_WAIT_MS / 1000} seconds. If the apply browser was already open, close it and try again.`);
 }
 
 /**

@@ -6,10 +6,12 @@
 import { saveSetup } from "@/setup/state";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { askAI, aiById } from "@/ai/ask";
+import { listClaudeModels } from "@/ai/anthropic";
+import { askAI, aiById, searchesWeb } from "@/ai/ask";
 import { detectAis, type Detected } from "@/ai/detect";
 import { DEFAULT_CLAUDE_MODEL, EFFORTS, type ModelInfo } from "@/ai/models";
 import { listModels } from "@/ai/openai";
+import { isClaudeApi } from "@/ai/prices";
 import { getDb } from "@/db/client";
 import { AI_TASKS, getSetting, setSetting, WEB_SEARCH_TASKS, type AiTask, type ApiProvider } from "@/db/settings";
 import { MustWait } from "@/lib/must-wait";
@@ -43,6 +45,8 @@ const ProviderInput = z.object({
 /** Adds an AI, or changes one you added. Returns its id. */
 export async function saveApiProvider(input: z.input<typeof ProviderInput>): Promise<string> {
   const v = ProviderInput.parse(input);
+  // A plan's login token isn't an API key, and Anthropic allows it only in Claude Code.
+  if (isClaudeApi(v) && /^sk-\w+-(oat|ort|admin)/.test(v.apiKey ?? "")) throw new Error("That isn't an API key: make one at platform.claude.com. A Claude plan's login works only in Claude Code");
   const db = getDb();
   const list = getSetting(db, "aiProviders");
   const old = v.id ? list.find((p) => p.id === v.id) : undefined;
@@ -71,7 +75,7 @@ export async function modelsOf(id: string): Promise<{ models: ModelInfo[] } | { 
   const ai = aiById(getDb(), z.string().parse(id));
   if (ai?.kind !== "api") return { error: "No such AI" };
   try {
-    return { models: await listModels(ai.provider) };
+    return { models: await (isClaudeApi(ai.provider) ? listClaudeModels : listModels)(ai.provider) };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
   }
@@ -85,7 +89,7 @@ export async function saveTaskAi(input: z.input<typeof TaskAi>) {
   const db = getDb();
   const ai = aiById(db, v.provider);
   if (!ai) throw new Error("No such AI");
-  if (WEB_SEARCH_TASKS.includes(v.task) && ai.kind !== "claude") throw new Error("Only Claude can search the web for this, for now");
+  if (WEB_SEARCH_TASKS.includes(v.task) && !searchesWeb(ai)) throw new Error("Only Claude can search the web for this, for now");
   if (ai.kind === "api" && !v.model) throw new Error("Pick a model");
   if (ai.kind === "claude" && !/^(claude-[a-z0-9-]+|sonnet|haiku|opus)$/.test(v.model)) throw new Error("Not a Claude model");
   const others = Object.fromEntries(Object.entries(getSetting(db, "taskProviders")).filter(([t]) => t !== v.task));

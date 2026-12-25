@@ -11,7 +11,7 @@ of the answers. You read everything first: it never submits a form or sends an e
 ## Start
 
 You need [Node.js](https://nodejs.org) 22 or newer, [Git](https://git-scm.com), and one AI: Claude Code, Codex,
-OpenRouter, Gemini, or a model on your own computer (Ollama, LM Studio).
+Claude or OpenAI by API key, OpenRouter, Gemini, or a model on your own computer (Ollama, LM Studio).
 
 ```bash
 git clone https://github.com/AbdenourWN/job-hunt-app.git

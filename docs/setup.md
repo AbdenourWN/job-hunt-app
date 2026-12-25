@@ -58,6 +58,7 @@ Settings → AI holds the AIs you use. You can pick a different one for each kin
 |---|---|---|
 | Claude Code | The `claude` program on your computer, with your own login or an API key | Anthropic |
 | Codex | The `codex` program on your computer, with your own login or an API key | OpenAI |
+| Claude API, OpenAI API | A key you paste in Settings, with no program to install | Anthropic or OpenAI, for each request |
 | OpenRouter, Gemini | A key you paste in Settings | That company |
 | Ollama, LM Studio | Nothing: the model runs on your computer | Nobody |
 
@@ -74,11 +75,17 @@ A subscription may also stop working here: Anthropic
 [plans to make "bare mode" the default](https://code.claude.com/docs/en/headless) for programs that start Claude Code,
 and bare mode takes an API key, not a subscription login.
 
-To pay by use instead of a subscription, run `claude`, type `/login` and choose the Anthropic Console account. Or set
+To pay by use instead of a subscription, press **Add an AI** in Settings → AI, pick **Claude API** and paste a key from
+[platform.claude.com](https://platform.claude.com/settings/keys). Then choose it for each kind of request. The app talks
+to Anthropic directly, so you don't need the `claude` program, and it can still search the web ($10 per 1,000 searches
+on top of the tokens, as of December 2026).
+
+To keep the `claude` program and pay by use, run `claude`, type `/login` and choose the Anthropic Console account. Or set
 `ANTHROPIC_API_KEY` before you start the app: Claude Code then uses the key even when you're also signed in to a plan.
 
-The daily cap in Settings → AI limits what the app spends in a day, by the prices the AI reports. A local model and Codex
-report none, so the cap can't count them.
+The daily cap in Settings → AI limits what the app spends in a day, by the prices the AI reports. Claude's and OpenAI's own
+APIs report none, so the app works them out from the price lists of 25 December 2026: their sites show what you really
+paid. Gemini, Codex and local models have no price here, so the cap can't count them.
 
 ## PDF tools
 
