@@ -1,8 +1,8 @@
 # Runs the checks and starts the app from a fresh copy. It uses no secrets, no AI and no personal data.
 #
-# Public repository: Linux, Windows and macOS on every push and pull request (free there).
-# Private repository: a push runs Linux only, because the free monthly allowance pays for each minute and macOS costs
-# about ten times Linux. "Run workflow" on the Actions page runs all three.
+# Public repository: Linux and Windows on every push and pull request (free there).
+# Private repository: a push runs Linux only, because the free monthly allowance pays for each minute.
+# "Run workflow" on the Actions page runs both.
 name: Checks
 
 on:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event.repository.private && github.event_name == 'push') && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        os: ${{ fromJSON((github.event.repository.private && github.event_name == 'push') && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Linux checks the oldest Node.js the app accepts, the others the current long-term one.
+      # Linux checks the oldest Node.js the app accepts, Windows the current long-term one.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.os == 'ubuntu-latest' && 22 || 24 }}

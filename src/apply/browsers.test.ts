@@ -25,11 +25,6 @@ describe("finding browsers", () => {
     expect(found.map((b) => b.id)).toEqual(["chrome", "edge"]);
   });
 
-  it("finds them in Applications on a Mac", () => {
-    const found = findBrowsers("darwin", (p) => p === "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser".replace(/\//g, path.sep) || p === "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser");
-    expect(found.map((b) => b.id)).toEqual(["brave"]);
-  });
-
   it("reads Windows' default browser", () => {
     expect(fromWindowsProgId("BraveHTML")).toEqual({ kind: "chromium", id: "brave" });
     expect(fromWindowsProgId("ChromeHTML")).toEqual({ kind: "chromium", id: "chrome" });

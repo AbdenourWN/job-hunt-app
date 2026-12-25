@@ -32,24 +32,23 @@ foreach ($p in ($env:JH_FOLDERS | ConvertFrom-Json)) {
 }`;
 
 /**
- * Moves folders to the Trash of a Mac (~/.Trash) or a Linux desktop (the freedesktop.org layout: the folder in files/,
- * and where it came from in info/, so the file manager can put it back). A move across disks fails, and it stays.
+ * Moves folders to a Linux desktop's Trash (the freedesktop.org layout: the folder in files/, and where it came from
+ * in info/, so the file manager can put it back). A move across disks fails, and it stays.
  */
-export function toTrash(dirs: string[], platform: NodeJS.Platform = process.platform, home = os.homedir(), now = new Date()) {
-  const mac = platform === "darwin";
-  const trash = mac ? path.join(home, ".Trash") : path.join(process.env.XDG_DATA_HOME || path.join(home, ".local", "share"), "Trash");
-  const files = mac ? trash : path.join(trash, "files");
+export function toTrash(dirs: string[], home = os.homedir(), now = new Date()) {
+  const trash = path.join(process.env.XDG_DATA_HOME || path.join(home, ".local", "share"), "Trash");
+  const files = path.join(trash, "files");
   mkdirSync(files, { recursive: true, mode: 0o700 });
-  if (!mac) mkdirSync(path.join(trash, "info"), { recursive: true, mode: 0o700 });
+  mkdirSync(path.join(trash, "info"), { recursive: true, mode: 0o700 });
   for (const dir of dirs) {
     // The time in the name: a folder of the same name may be in the Trash already.
     const name = `${path.basename(dir)} ${now.getTime()}`;
     const info = path.join(trash, "info", `${name}.trashinfo`);
     try {
-      if (!mac) writeFileSync(info, `[Trash Info]\nPath=${dir.split(path.sep).map(encodeURIComponent).join("/")}\nDeletionDate=${localTime(now)}\n`, { flag: "wx" });
+      writeFileSync(info, `[Trash Info]\nPath=${dir.split(path.sep).map(encodeURIComponent).join("/")}\nDeletionDate=${localTime(now)}\n`, { flag: "wx" });
       renameSync(dir, path.join(files, name));
     } catch {
-      if (!mac) rmSync(info, { force: true });
+      rmSync(info, { force: true });
     }
   }
 }
@@ -62,7 +61,7 @@ async function toRecycleBin(dirs: string[]) {
   await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", TO_RECYCLE_BIN], { timeout: 120_000, windowsHide: true, env: { ...process.env, JH_FOLDERS: JSON.stringify(dirs) } });
 }
 
-/** Sends drafts' folders to the Recycle Bin (the Trash on a Mac or Linux), so their PDFs can still be got back. Returns how many are still in place. */
+/** Sends drafts' folders to the Recycle Bin (the Trash on Linux), so their PDFs can still be got back. Returns how many are still in place. */
 export async function recycleFolders(folders: string[], root = DRAFTS_DIR(), recycle = toRecycleBin): Promise<number> {
   const dirs = folders.flatMap((f) => {
     const dir = insideDrafts(f, root);

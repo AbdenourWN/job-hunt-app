@@ -7,7 +7,7 @@
 #   ./start.sh --no-open    don't open the browser
 #   ./start.sh --rebuild    build the fast version again even if nothing changed
 #
-# Works in Git Bash on Windows, and on macOS and Linux. Ctrl+C stops the app.
+# Works in Git Bash on Windows, and on Linux. Ctrl+C stops the app.
 # Every step is safe to run again: it only does what isn't done yet.
 # As the app gains things to set up, their steps go here.
 
@@ -45,7 +45,6 @@ fail() { printf '    %s✗ %s%s\n' "$R" "$1" "$X"; exit 1; }
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) OS="windows" ;;
-  Darwin*) OS="mac" ;;
   *) if grep -qi microsoft /proc/version 2>/dev/null; then OS="wsl"; else OS="linux"; fi ;;
 esac
 
@@ -56,7 +55,6 @@ step "Node.js"
 how_to_get_node() {
   case "$OS" in
     windows) echo "      winget install OpenJS.NodeJS.LTS   (or the installer from https://nodejs.org)" ;;
-    mac)     echo "      brew install node                   (or the installer from https://nodejs.org)" ;;
     *)       echo "      the installer or package from https://nodejs.org, or nvm: nvm install --lts" ;;
   esac
   echo "    Then open a new terminal and run ./start.sh again."
@@ -124,7 +122,6 @@ else
   warn "Missing:$missing_tools. Drafts need them to make the CV and letter PDFs; everything else works without."
   case "$OS" in
     windows) echo "      MiKTeX (https://miktex.org/download) gives pdflatex and pdftoppm; Git for Windows gives pdftotext." ;;
-    mac)     echo "      brew install --cask mactex-no-gui && brew install poppler" ;;
     *)       echo "      your package manager: texlive-latex-extra (or texlive) and poppler-utils" ;;
   esac
 fi
@@ -140,7 +137,6 @@ open_browser() {
   case "$OS" in
     windows) cmd.exe //c start "" "$1" >/dev/null 2>&1 ;;
     wsl)     (command -v wslview >/dev/null && wslview "$1") || cmd.exe /c start "" "$1" >/dev/null 2>&1 ;;
-    mac)     open "$1" ;;
     *)       (command -v xdg-open >/dev/null && xdg-open "$1" >/dev/null 2>&1) || echo "    Open $1 in your browser." ;;
   esac
 }

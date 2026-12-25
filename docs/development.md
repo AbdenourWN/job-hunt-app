@@ -44,8 +44,8 @@ With `npm run dev` running:
 
 - `npm run typecheck`, `npm run lint` and `npm test` must pass.
 - GitHub runs the same checks, builds the app and starts it from a fresh copy (`.github/workflows/checks.yml`): on
-  Linux, Windows and macOS, or on Linux only for a push while the repository is private. **Run workflow** on the
-  Actions page runs all three. `npm run smoke` is that start; it runs only in a copy without a database.
+  Linux and Windows, or on Linux only for a push while the repository is private. **Run workflow** on the
+  Actions page runs both. `npm run smoke` is that start; it runs only in a copy without a database.
 - Tests that need a browser or LaTeX skip themselves where there is none.
 - Tests use invented people and companies only. Never put real personal data in the repo.
 - `JOB_HUNT_DB`, `JOB_HUNT_PRIVATE` and `JOB_HUNT_DRAFTS` point the app at another database and other folders, so you

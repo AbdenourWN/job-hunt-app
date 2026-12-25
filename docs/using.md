@@ -33,7 +33,7 @@ people say about a company) need Claude itself.
 - **Dropped** (`/dropped`): every job kept out of the Inbox, with why, who dropped it (the free checks, the fit
   check, you, the duplicate check) and the words that did it. Filters by who and why; Restore brings one back.
   **Delete selected** and **Delete all** remove jobs for good, after asking: a collect doesn't bring them back, and
-  their draft folders go to the Recycle Bin (the Trash on a Mac or Linux).
+  their draft folders go to the Recycle Bin (the Trash on Linux).
 - **Activity** (`/activity`): today's Claude usage against the cap, the cost per day by purpose (chart or
   table), each run with what it did, and each Claude request with its tokens, time and cost.
 - **Notifications** (`/notifications`): what's new, each with where to act on it, and desktop pop-ups. See [Notifications](#notifications).

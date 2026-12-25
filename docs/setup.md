@@ -6,7 +6,7 @@
 ./start.sh
 ```
 
-In a terminal on macOS and Linux, or Git Bash on Windows. On Windows you can also double-click `start.cmd`, which runs
+In a terminal on Linux, or Git Bash on Windows. On Windows you can also double-click `start.cmd`, which runs
 the same script and takes the same options. It checks for Node.js 22 or newer (and says how to get it),
 installs the packages, creates `data/` and `private/`, prepares the database, checks for an AI, builds the fast
 version when the code changed, starts the app and opens it in your browser. Every step is safe to run again: it only
@@ -94,5 +94,4 @@ Drafts need three programs to make and show the CV and letter: `pdflatex`, `pdft
 | System | How to get them |
 |---|---|
 | Windows | [MiKTeX](https://miktex.org/download) has `pdflatex` and `pdftoppm`; Git for Windows has `pdftotext` |
-| macOS | `brew install --cask mactex-no-gui && brew install poppler` |
 | Linux | Your package manager: `texlive-latex-extra` (or `texlive`) and `poppler-utils` |

@@ -32,19 +32,16 @@ describe("sending drafts' folders to the Recycle Bin", () => {
     expect(await recycleFolders(["1-acme"], root, async () => Promise.reject(new Error("refused")))).toBe(1);
   });
 
-  it("moves them to a Mac's or a Linux desktop's Trash, with the way back", () => {
+  it("moves them to a Linux desktop's Trash, with the way back", () => {
     vi.stubEnv("XDG_DATA_HOME", "");
     const at = new Date("2026-12-25T10:00:00Z");
-    toTrash([path.join(root, "1-acme"), path.join(root, "gone")], "linux", base, at);
+    toTrash([path.join(root, "1-acme"), path.join(root, "gone")], base, at);
     const trash = path.join(base, ".local", "share", "Trash");
     expect(readdirSync(path.join(trash, "files"))).toEqual([`1-acme ${at.getTime()}`]);
     // Nothing is noted about a folder that couldn't be moved.
     expect(readdirSync(path.join(trash, "info"))).toEqual([`1-acme ${at.getTime()}.trashinfo`]);
     expect(readFileSync(path.join(trash, "info", `1-acme ${at.getTime()}.trashinfo`), "utf8")).toMatch(/^\[Trash Info\]\nPath=.*\/drafts\/1-acme\nDeletionDate=2026-12-2\dT\d\d:\d\d:00\n$/);
-
-    toTrash([path.join(root, "2-globex")], "darwin", base, at);
-    expect(readdirSync(path.join(base, ".Trash"))).toEqual([`2-globex ${at.getTime()}`]);
-    expect(readdirSync(root)).toEqual([]);
+    expect(readdirSync(root)).toEqual(["2-globex"]);
     vi.unstubAllEnvs();
   });
 

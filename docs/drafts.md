@@ -68,6 +68,6 @@ page: the app then cuts a line and the new draft says which. A form you already 
 and files until you fill it again. Fixes aren't offered on an older draft, or once a job is sent or dropped.
 
 The PDFs and their LaTeX are in `data/drafts/<job>-<company>-<title>/`. Building them needs MiKTeX's
-`pdflatex` and `pdftoppm` (TeX Live or MacTeX elsewhere) and `pdftotext` (from Git for Windows, or poppler) on the
+`pdflatex` and `pdftoppm` (TeX Live on Linux) and `pdftotext` (from Git for Windows, or poppler) on the
 PATH: the setup guide has the steps for each system, and so does [Setup](setup.md#pdf-tools). A new draft of the same job gets a new
 folder; nothing is written over.

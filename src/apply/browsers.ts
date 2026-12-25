@@ -52,10 +52,6 @@ function candidates(id: BrowserId, platform: NodeJS.Platform): string[] {
       opera: [path.win32.join(local, "Programs", "Opera", "opera.exe"), ...at("Opera", "opera.exe")],
     }[id];
   }
-  if (platform === "darwin") {
-    const app = { brave: "Brave Browser", chrome: "Google Chrome", chromium: "Chromium", vivaldi: "Vivaldi", edge: "Microsoft Edge", opera: "Opera" }[id];
-    return ["/Applications", path.join(os.homedir(), "Applications")].map((root) => path.join(root, `${app}.app`, "Contents", "MacOS", app));
-  }
   // Linux and the rest: the commands their packages install, looked up on the PATH.
   return {
     brave: ["brave-browser", "brave", "brave-browser-stable"],
@@ -80,7 +76,7 @@ export function findBrowsers(platform: NodeJS.Platform = process.platform, exist
   const found: FoundBrowser[] = [];
   for (const id of BROWSER_IDS) {
     const list = candidates(id, platform);
-    const exe = platform === "win32" || platform === "darwin" ? list.find((p) => exists(p)) : list.map(onPath).find((p): p is string => !!p);
+    const exe = platform === "win32" ? list.find((p) => exists(p)) : list.map(onPath).find((p): p is string => !!p);
     if (exe) found.push({ id, name: BROWSER_NAMES[id], exe });
   }
   return found;
@@ -123,8 +119,8 @@ export function fromDesktopFile(file: string): DefaultBrowser {
 let cachedDefault: { at: number; value: DefaultBrowser } | null = null;
 
 /**
- * Your default browser: Windows keeps it in the registry, Linux tells it through xdg-settings. On a Mac it isn't
- * read (unknown), and the app takes the first browser it finds. Looked up at most once a minute.
+ * Your default browser: Windows keeps it in the registry, Linux tells it through xdg-settings. When it
+ * can't be read (unknown), the app takes the first browser it finds. Looked up at most once a minute.
  */
 export function defaultBrowser(platform: NodeJS.Platform = process.platform): DefaultBrowser {
   if (cachedDefault && Date.now() - cachedDefault.at < 60_000) return cachedDefault.value;

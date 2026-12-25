@@ -128,10 +128,6 @@ export const GUIDE: Record<SetupStep, StepGuide> = {
         ],
       },
       {
-        title: "macOS",
-        steps: [{ text: "With Homebrew:", code: "brew install --cask mactex-no-gui && brew install poppler" }, { text: "Restart the app from a new terminal, then press Check again." }],
-      },
-      {
         title: "Linux",
         steps: [{ text: "With your package manager, for example:", code: "sudo apt install texlive-latex-extra poppler-utils" }, { text: "Press Check again." }],
       },

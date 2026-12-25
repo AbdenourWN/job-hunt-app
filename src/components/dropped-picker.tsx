@@ -61,7 +61,7 @@ export function DroppedPicker({ known, children }: { known: number[]; children: 
           </DialogHeader>
           <ul className="grid gap-2 text-sm">
             {asking === "all" && <li className="font-medium">This is every dropped job, including any your filters hide.</li>}
-            <li className="text-muted-foreground">Their drafts, form fills and contacts are deleted too. Draft folders go to the Recycle Bin (the Trash on a Mac or Linux).</li>
+            <li className="text-muted-foreground">Their drafts, form fills and contacts are deleted too. Draft folders go to the Recycle Bin (the Trash on Linux).</li>
             <li className="text-muted-foreground">A collect won&apos;t bring them back. A link you paste in Add a job still can.</li>
           </ul>
           <DialogFooter>
