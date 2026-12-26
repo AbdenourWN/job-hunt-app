@@ -6,7 +6,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { homeDir } from "@/lib/home";
+import { homeDir, movedTo } from "@/lib/home";
+import { noteSharing } from "./shared";
 
 /** The other version is open. */
 export class AlreadyOpen extends Error {
@@ -45,6 +46,8 @@ export function holdData(home = homeDir(), waitMs = 4000): () => void {
   }
   held.add(lock);
   writeFileSync(path.join(home, "data", "open.json"), JSON.stringify({ by: process.env.JOB_HUNT_DESKTOP === "1" ? "desktop" : "browser", url: process.env.JOB_HUNT_URL }));
+  // The browser version with its data here: the desktop program's uninstaller has to know.
+  if (process.env.JOB_HUNT_DESKTOP !== "1" && movedTo(process.cwd()) === home) noteSharing(home, process.cwd());
   return () => {
     held.delete(lock);
     lock.close();

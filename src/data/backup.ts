@@ -13,6 +13,7 @@ import { DRAFTS_DIR } from "@/draft/folder";
 import { homeDir } from "@/lib/home";
 import { privateDir } from "@/profile/load";
 import { copyDatabase, copyFiles, filesIn } from "./copy";
+import { eraseKeys, GOOGLE_FILE } from "./keys";
 
 export const KEEP = 7;
 export const BACKUP_FOLDER = "Job Hunt App Backup Data";
@@ -21,7 +22,9 @@ const NAME = /^Job Hunt \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d$/;
 const UNFINISHED = " (unfinished)";
 
 const two = (n: number) => String(n).padStart(2, "0");
-const nameFor = (d: Date) => `Job Hunt ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+/** This moment on your clock, as part of a file name. */
+export const stamp = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+const nameFor = (d: Date) => `Job Hunt ${stamp(d)}`;
 
 let documents: string | null = null;
 
@@ -82,8 +85,11 @@ export async function listBackups(folder: string): Promise<string[]> {
   return names.map((e) => e.name).sort().reverse();
 }
 
-/** Makes a backup in this folder now, then removes the ones past the newest KEEP. */
-export async function makeBackup(db: AppDb, folder: string, at = new Date()): Promise<{ path: string; bytes: number }> {
+/**
+ * Makes a backup in this folder now, then removes the ones past the newest KEEP. The uninstaller's `last` one leaves
+ * your saved keys and passwords out, and removes no other.
+ */
+export async function makeBackup(db: AppDb, folder: string, at = new Date(), { last = false } = {}): Promise<{ path: string; bytes: number }> {
   const problem = folderProblem(folder);
   if (problem) throw new Error(problem);
   await mkdir(folder, { recursive: true });
@@ -96,17 +102,18 @@ export async function makeBackup(db: AppDb, folder: string, at = new Date()): Pr
   await mkdir(making); // new, or this stops: what is removed below is only ever this backup's own
   try {
     const parts = [
-      { from: privateDir(), to: "private", files: await filesIn(privateDir()) },
+      { from: privateDir(), to: "private", files: await filesIn(privateDir(), last ? new Set([GOOGLE_FILE]) : undefined) },
       { from: DRAFTS_DIR(), to: path.join("data", "drafts"), files: await filesIn(DRAFTS_DIR()) },
     ];
     const database = path.join("data", "job-hunt.db");
     const files = [database, ...parts.flatMap((p) => p.files.map((f) => path.join(p.to, f)))];
     await writeFile(path.join(making, LIST), JSON.stringify({ app: "Job Hunt", at: at.toISOString(), files }, null, 1));
     await copyDatabase(db.$client, path.join(making, database));
+    if (last) eraseKeys(path.join(making, database));
     let { size: bytes } = await stat(path.join(making, database));
     for (const p of parts) bytes += await copyFiles(p.from, path.join(making, p.to), p.files);
     await rename(making, done);
-    for (const old of (await listBackups(folder)).slice(KEEP)) await removeBackup(path.join(folder, old));
+    if (!last) for (const old of (await listBackups(folder)).slice(KEEP)) await removeBackup(path.join(folder, old));
     return { path: done, bytes };
   } catch (err) {
     await rm(making, { recursive: true, force: true }).catch(() => undefined);

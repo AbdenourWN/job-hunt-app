@@ -8,8 +8,8 @@
  * The second is for a computer where Job Hunt is installed: a twin under another name (npm run dist:twin, in desktop/),
  * which never touches the real one. The twin also updates itself to the next version (test-update.mjs).
  *
- * It installs into a throwaway folder that already holds other files, installs again on top (an update), opens the
- * program hidden, then uninstalls. Run it before giving an installer to anyone. It stops if Job Hunt is installed here.
+ * It installs into a throwaway folder, puts other files in it, installs again on top (an update), opens the program
+ * hidden, then uninstalls. The pages a person sees are tested by test-pages.mjs. Run it before giving an installer to anyone. It stops if Job Hunt is installed here.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,12 +29,14 @@ const temp = mkdtempSync(path.join(os.tmpdir(), "job-hunt-installer-"));
 const folder = path.join(temp, "Job Hunt");
 // Somebody's own files, some in folders the program has too.
 const own = ["letter.txt", "project/.git/config", "project/data/job-hunt.db", "project/private/cv.json", "resources/mine.txt", "resources/app/mine.txt", "locales/mine.txt", "other.dll"];
-for (const f of own) {
-  mkdirSync(path.dirname(path.join(folder, f)), { recursive: true });
-  writeFileSync(path.join(folder, f), `mine: ${f}`);
-}
+const putOwn = (at) => {
+  for (const f of own) {
+    mkdirSync(path.dirname(path.join(at, f)), { recursive: true });
+    writeFileSync(path.join(at, f), `mine: ${f}`);
+  }
+};
 const all = () => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(folder, path.join(e.parentPath, e.name)).replaceAll("\\", "/"));
-const untouched = () => own.every((f) => existsSync(path.join(folder, f)) && readFileSync(path.join(folder, f), "utf8") === `mine: ${f}`);
+const untouched = (at = folder) => own.every((f) => existsSync(path.join(at, f)) && readFileSync(path.join(at, f), "utf8") === `mine: ${f}`);
 const saved = path.join(process.env.APPDATA, "Job Hunt");
 const savedFiles = () => (existsSync(saved) ? readdirSync(saved, { recursive: true }).sort().join("\n") : "none");
 const before = savedFiles();
@@ -58,10 +60,13 @@ const wait = async (until) => {
 const program = path.join(folder, `${NAME}.exe`);
 const remover = path.join(folder, `Uninstall ${NAME}.exe`);
 
+const full = path.join(temp, "full");
+putOwn(full);
+check("refuses a folder that has other files", run(setup, ["/S", `/D=${full}`]) === 3 && !existsSync(path.join(full, `${NAME}.exe`)) && untouched(full) && !installed());
 check("installs", run(setup, ["/S", `/D=${folder}`]) === 0 && existsSync(program) && existsSync(remover));
 // Without a real installation, everything below would pass and prove nothing.
 if (failed) process.exit(1);
-check("installing left the other files alone", untouched());
+putOwn(folder);
 const shipped = all().length;
 const smoke = spawnSync(process.execPath, [path.join(import.meta.dirname, "smoke.mjs"), program], { encoding: "utf8" });
 console.log(smoke.stdout.trimEnd().replace(/^/gm, "     "));

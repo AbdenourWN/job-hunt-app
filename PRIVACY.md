@@ -66,8 +66,11 @@ for it.
 
 ## Deleting everything
 
-1. Stop the app and delete `data/` and `private/` (Settings → Your data shows where they are), and your backups folder.
-   The desktop version keeps them in `%APPDATA%\Job Hunt` (`~/.config/Job Hunt` on Linux): uninstalling leaves them there.
+1. Stop the app and delete `data/` and `private/` (Settings → Your data shows where they are).
+   The desktop version keeps them in `%APPDATA%\Job Hunt` (`~/.config/Job Hunt` on Linux). On Windows its uninstaller can
+   delete them: tick everything. They go to the Recycle Bin, so empty it after. Saved keys are erased at once.
+   Then delete your backups folder, which the uninstaller never touches. Backups the app made have your saved keys in them,
+   except the last one the uninstaller makes.
 2. If you connected Gmail, remove the app at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 3. Delete the email app password at your mail provider, and any AI keys you made for this app.
 

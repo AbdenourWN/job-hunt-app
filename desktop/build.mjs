@@ -65,7 +65,7 @@ for (const e of readdirSync(linked, { recursive: true, withFileTypes: true })) {
 
 await build({
   absWorkingDir: root,
-  entryPoints: { worker: "src/worker/index.ts", migrate: "src/db/migrate.ts", "bring-in": "src/data/bring-in-main.ts" },
+  entryPoints: { worker: "src/worker/index.ts", migrate: "src/db/migrate.ts", "bring-in": "src/data/bring-in-main.ts", remove: "src/data/remove-main.ts" },
   outdir: out,
   outExtension: { ".js": ".cjs" },
   bundle: true,
@@ -112,7 +112,7 @@ if (bad.length) {
   console.error(`Stopped: these must not be in the program:\n  ${bad.join("\n  ")}`);
   process.exit(1);
 }
-for (const needed of ["server.js", "worker.cjs", "migrate.cjs", "bring-in.cjs", "drizzle/meta/_journal.json", ".next-desktop/BUILD_ID", `tools/${tectonic}`, "tools/latex.zip", "node_modules/@hyzyla/pdfium/dist/pdfium.wasm", `node_modules/better-sqlite3/prebuilds/${system}`]) {
+for (const needed of ["server.js", "worker.cjs", "migrate.cjs", "bring-in.cjs", "remove.cjs", "drizzle/meta/_journal.json", ".next-desktop/BUILD_ID", `tools/${tectonic}`, "tools/latex.zip", "node_modules/@hyzyla/pdfium/dist/pdfium.wasm", `node_modules/better-sqlite3/prebuilds/${system}`]) {
   if (!existsSync(path.join(out, needed))) {
     console.error(`Stopped: ${needed} is missing from the build.`);
     process.exit(1);

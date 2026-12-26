@@ -12,6 +12,7 @@ import { dbAge } from "@/db/age";
 import { MOVED_NOTE, movedTo } from "@/lib/home";
 import { copyDatabase, copyFiles, filesIn } from "./copy";
 import { holdData, openedBy } from "./lock";
+import { noteSharing } from "./shared";
 
 /** Why data can't be brought in, worded for you. */
 export class CantBring extends Error {}
@@ -140,6 +141,7 @@ export async function bringIn(picked: string, home: string, at = new Date()): Pr
     if (found.project) {
       const note = { home, movedAt: at.toISOString(), note: "Both versions of Job Hunt use the data in that folder now. What is here is the copy from before." };
       writeFileSync(path.join(found.folder, MOVED_NOTE), JSON.stringify(note, null, 2));
+      noteSharing(home, found.folder);
     }
     return { found, bytes, aside };
   } catch (err) {
@@ -155,4 +157,5 @@ export async function shareDesktopData(project: string, home: string): Promise<v
   await readFile(path.join(home, "data", "job-hunt.db"));
   await mkdir(path.join(project, "data"), { recursive: true });
   writeFileSync(path.join(project, MOVED_NOTE), JSON.stringify({ home, movedAt: new Date().toISOString(), note: "Both versions of Job Hunt use the data in that folder." }, null, 2));
+  noteSharing(home, project);
 }

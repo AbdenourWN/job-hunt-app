@@ -13,6 +13,8 @@ const { build, Platform } = require("electron-builder");
 const usual = require("js-yaml").load(readFileSync(path.join(here, "electron-builder.yml"), "utf8"));
 const { version } = JSON.parse(readFileSync(path.join(here, "package.json"), "utf8"));
 
+// Under its own name inside too, so opening it by hand would never show it your data.
+const itself = { name: "job-hunt-desktop-test", productName: "Job Hunt Test" };
 // Given as a file: electron-builder mixes anything else with electron-builder.yml.
 const twin = (more) => {
   const config = { ...usual, appId: "io.github.abdenourwn.job-hunt-test", productName: "Job Hunt Test", publish: { provider: "generic", url: "http://127.0.0.1:47999" }, ...more };
@@ -22,5 +24,5 @@ const twin = (more) => {
 };
 
 rmSync(path.join(here, "dist-test"), { recursive: true, force: true });
-await twin({ directories: { output: "dist-test" }, extraMetadata: { name: "job-hunt-desktop-test" } });
-await twin({ directories: { output: "dist-test/next" }, extraMetadata: { name: "job-hunt-desktop-test", version: version.replace(/\d+$/, (n) => Number(n) + 1) } });
+await twin({ directories: { output: "dist-test" }, extraMetadata: itself });
+await twin({ directories: { output: "dist-test/next" }, extraMetadata: { ...itself, version: version.replace(/\d+$/, (n) => Number(n) + 1) } });

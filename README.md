@@ -89,9 +89,9 @@ closed.
 - **Who does what:** [AbdenourWN](https://github.com/AbdenourWN) writes the code, reviews every change others propose, and
   approves each release by hand.
 - **Privacy:** [PRIVACY.md](PRIVACY.md) lists what the app sends, to whom and when.
-- **Removing it:** on Windows, Settings → Apps → Job Hunt → Uninstall. On Ubuntu or Debian, `sudo apt remove job-hunt-desktop`.
-  For the AppImage, delete the file. Your jobs, CV and letters stay until you
-  [delete them too](PRIVACY.md#deleting-everything).
+- **Removing it:** on Windows, Settings → Apps → Job Hunt → Uninstall. It asks whether your jobs, CV, saved keys and
+  sign-ins should go too, and keeps them unless you tick them. On Ubuntu or Debian, `sudo apt remove job-hunt-desktop`. For
+  the AppImage, delete the file. On Linux your data stays until you [delete it too](PRIVACY.md#deleting-everything).
 
 ## Licence
 

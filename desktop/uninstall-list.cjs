@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- electron-builder loads this file this way */
 /**
- * Runs once the program is packed, before the Windows installer is made: writes the uninstaller's list of what to delete.
+ * Runs once the program is packed, before the Windows installer is made: writes the uninstaller's list of what to delete,
+ * and the installer's pictures.
  *
  * electron-builder's own uninstaller deletes the whole folder it is in, with anything else there. That once deleted a
  * folder of projects. This one deletes the files it installed, by name, then the folders left empty, and nothing else.
  */
 const fs = require("node:fs");
 const path = require("node:path");
+const { makeArt } = require("./art.cjs");
 
 /** Next.js's caches, made while the program runs, inside a folder only it has. */
 const MADE_LATER = ["cache", "server\\route-cache"].map((f) => `resources\\app\\.next-desktop\\${f}`);
@@ -32,6 +34,8 @@ exports.default = async ({ appOutDir, electronPlatformName, packager }) => {
   const inside = (f) => `"$INSTDIR\\${f.replaceAll("$", "$$$$")}"`;
   const updater = `$LOCALAPPDATA\\${packager.appInfo.updaterCacheDirName}`;
   const lines = [
+    // The longest path inside the program, for the check that Windows can open it (installer.nsh).
+    `!define LONGEST_PATH ${Math.max(...[...files, ...added].map((f) => f.length)) + 1}`,
     "!macro customRemoveFiles",
     "  SetOutPath $TEMP",
     ...MADE_LATER.map((f) => `  RMDir /r ${inside(f)}`),
@@ -49,5 +53,6 @@ exports.default = async ({ appOutDir, electronPlatformName, packager }) => {
     "!macroend",
   ];
   fs.writeFileSync(path.join(__dirname, "out", "uninstall.nsh"), `${lines.join("\r\n")}\r\n`);
+  makeArt();
   console.log(`  • the uninstaller deletes ${files.length + added.length} files by name`);
 };

@@ -61,6 +61,7 @@ jobs:
         run: |
           npm --prefix desktop run dist:twin
           node desktop/test-installer.mjs desktop/dist-test/Job-Hunt-Setup-*.exe "Job Hunt Test"
+          node desktop/test-pages.mjs desktop/dist-test/Job-Hunt-Setup-*.exe
       - name: Windows, make the installer
         if: runner.os == 'Windows'
         working-directory: desktop

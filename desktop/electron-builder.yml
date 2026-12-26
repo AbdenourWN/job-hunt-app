@@ -32,12 +32,15 @@ win:
   icon: icon/icon.ico
   target: [nsis]
 nsis:
-  # One click, for your own account: no questions and no administrator password. It always gets a folder of its own.
-  oneClick: true
+  # Our own pages (installer.nsh), for your own account: no administrator password. An update shows only its progress.
+  oneClick: false
   perMachine: false
+  allowElevation: false
+  # The folder is asked on our own page: electron-builder's check would take any folder with "Job Hunt" in its path.
+  allowToChangeInstallationDirectory: false
   # The uninstaller deletes its own files by name (uninstall-list.cjs), never a whole folder.
-  include: out/uninstall.nsh
-  # Uninstalling leaves your jobs, CV and letters where they are.
+  include: installer.nsh
+  # Uninstalling leaves your jobs, CV and letters where they are, unless you tick them on its page (src/data/remove.ts).
   deleteAppDataOnUninstall: false
   artifactName: Job-Hunt-Setup-${version}.${ext}
 # The usual kind of AppImage needs libfuse2, which Ubuntu no longer has since 22.04. This one brings what it needs.

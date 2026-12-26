@@ -52,6 +52,9 @@ In `desktop/`, with its own packages (`npm ci` there once). It runs the same scr
   nothing else is touched. Run it before you give anyone an installer. Where Job Hunt is installed, test a twin under
   another name: `npm run dist:twin`, then give the test its installer and `"Job Hunt Test"`. Build the real one again after.
   The twin also updates itself to a next version, served by the test in place of GitHub.
+- `node desktop/test-pages.mjs <twin's setup.exe> [folder]` clicks through every page of the installer and the uninstaller,
+  on a desktop no screen shows, with invented data. It checks what each choice deletes, and saves pictures of the pages.
+  The pages are in `desktop/installer.nsh`, and what the uninstaller does with your data is in `src/data/remove.ts`.
 - `.github/workflows/desktop.yml` does all of this on GitHub, for Windows and Linux. A version tag also makes a draft
   release with the files, and the notes from `CHANGELOG.md`.
 - `desktop/update.cjs` looks for new versions on the public repository's Releases page. A release needs the tag `v<version>`
