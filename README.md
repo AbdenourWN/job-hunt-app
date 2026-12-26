@@ -14,7 +14,7 @@ Get the newest version from the **[download page](https://github.com/AbdenourWN/
 
 | Your computer | File | How |
 |---|---|---|
-| Windows 10 or 11 | `Job-Hunt-Setup-….exe` | Open it. Windows may say it "protected your PC", because the app isn't signed yet: choose **More info**, then **Run anyway** |
+| Windows 10 or 11 | `Job-Hunt-Setup-….exe` | Open it. Windows may say it "protected your PC", because the app isn't signed: choose **More info**, then **Run anyway** |
 | Linux, any | `Job-Hunt-….AppImage` | Allow it to run (`chmod +x Job-Hunt-*.AppImage`), then open it |
 | Ubuntu or Debian | `Job-Hunt-….deb` | `sudo apt install ./Job-Hunt-*.deb` |
 
@@ -77,6 +77,21 @@ closed.
 | [Gmail, people and email](docs/email-and-people.md) | Reading replies, finding contacts, sending |
 | [Development](docs/development.md) | Commands, database, folders, tests |
 | [Privacy](PRIVACY.md) and [security](SECURITY.md) | What is stored and sent, and how to report a problem |
+
+## Code signing policy
+
+**The Windows installer isn't signed**, so Windows shows its publisher as unknown.
+
+- **Where the files come from:** GitHub builds every release from the public code of its version, then installs, opens and
+  uninstalls it on Windows and Linux. A release appears only if all of that passes. Files from anywhere else aren't ours.
+- **Checking a file:** the [download page](https://github.com/AbdenourWN/job-hunt-app/releases/latest) shows each file's
+  SHA-256 code. On Windows, `Get-FileHash` in PowerShell gives you the code of the file you have.
+- **Who does what:** [AbdenourWN](https://github.com/AbdenourWN) writes the code, reviews every change others propose, and
+  approves each release by hand.
+- **Privacy:** [PRIVACY.md](PRIVACY.md) lists what the app sends, to whom and when.
+- **Removing it:** on Windows, Settings → Apps → Job Hunt → Uninstall. On Ubuntu or Debian, `sudo apt remove job-hunt-desktop`.
+  For the AppImage, delete the file. Your jobs, CV and letters stay until you
+  [delete them too](PRIVACY.md#deleting-everything).
 
 ## Licence
 
