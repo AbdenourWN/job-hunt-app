@@ -102,7 +102,7 @@ export async function startBrowser(opts: { port?: number; profile?: string; exe?
   if (now.port) return now.port;
   const exe = opts.exe ?? chosen!.exe;
   mkdirSync(profile, { recursive: true });
-  spawn(exe, browserArgs(profile, opts.port ?? FIXED_PORT() ?? 0, opts.extra), { detached: true, stdio: "ignore" }).unref();
+  spawn(/* turbopackIgnore: true */ exe, browserArgs(profile, opts.port ?? FIXED_PORT() ?? 0, opts.extra), { detached: true, stdio: "ignore" }).unref();
   for (const until = Date.now() + START_WAIT_MS; Date.now() < until; ) {
     await new Promise((r) => setTimeout(r, 250));
     const status = await browserStatus(opts.port, profile);

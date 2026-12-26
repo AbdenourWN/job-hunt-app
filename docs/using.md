@@ -18,7 +18,7 @@ people say about a company) need Claude itself.
 - **A job** (`/jobs/12`): the fit check, every free check with the words that triggered it, the posting,
   its drafts and details. Draft it (again), drop or restore it.
 - **Review** (`/review`): the drafts to read, best first, and the ones you sent. A draft (`/review/11`) shows
-  what its checks found, the CV and the letter (drawn as images by `pdftoppm`; Open shows the PDF),
+  what its checks found, the CV and the letter (drawn as images; Open shows the PDF),
   the letter and the answers with Copy buttons, and Claude's CV choices. "Sent it myself" moves it to Sent (a job you applied to without a draft has the same button on its own page);
   it never marks the job applied.
 - **Applications** (`/applications`): every job you sent, with where it stands: Sent, Heard back, Interview,

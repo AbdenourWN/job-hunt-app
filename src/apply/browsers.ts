@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { homePath } from "@/lib/home";
 
 export const BROWSER_IDS = ["brave", "chrome", "chromium", "vivaldi", "edge", "opera"] as const;
 export type BrowserId = (typeof BROWSER_IDS)[number];
@@ -140,7 +141,7 @@ export function defaultBrowser(platform: NodeJS.Platform = process.platform): De
 }
 
 /** Each browser's own profile folder for the apply browser; Brave keeps the one it always had. */
-export function profileFor(id: BrowserId | "custom", dataDir = path.join(process.cwd(), "data")): string {
+export function profileFor(id: BrowserId | "custom", dataDir = homePath("data")): string {
   if (process.env.JOB_HUNT_APPLY_PROFILE) return process.env.JOB_HUNT_APPLY_PROFILE;
   return path.join(dataDir, id === "brave" ? "apply-browser" : `apply-browser-${id}`);
 }

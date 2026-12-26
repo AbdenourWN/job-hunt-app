@@ -115,21 +115,16 @@ export const GUIDE: Record<SetupStep, StepGuide> = {
     skip: ["Sending emails from the app (you can still copy them)", "Gmail checks for confirmations and replies"],
   },
   pdf: {
-    short: "PDF tools",
-    title: "Install the PDF tools for drafts",
-    why: "Drafts turn your tailored CV and cover letter into PDFs with LaTeX, then read them back to check them. That needs pdflatex, pdftotext and pdftoppm on this computer.",
+    short: "PDF maker",
+    title: "Get the PDF maker for drafts",
+    why: "Drafts turn your tailored CV and cover letter into PDFs with Tectonic: one free program file, kept in this folder. Nothing is installed on your computer.",
     guides: [
       {
-        title: "Windows",
+        title: "Get it",
         steps: [
-          { text: "Install MiKTeX: it brings pdflatex and pdftoppm. Let it install missing packages on the fly.", link: { href: "https://miktex.org/download", label: "MiKTeX download" } },
-          { text: "Git for Windows brings pdftotext (start.cmd needs Git too).", link: { href: "https://git-scm.com/download/win", label: "Git for Windows" } },
-          { text: "Restart the app from a new terminal, then press Check again." },
+          { text: "In the app's folder, in a terminal, run this. It downloads Tectonic (10 to 21 MB) from its official GitHub page and checks it's the right file:", code: "npm run get-tectonic" },
+          { text: "Press Check again." },
         ],
-      },
-      {
-        title: "Linux",
-        steps: [{ text: "With your package manager, for example:", code: "sudo apt install texlive-latex-extra poppler-utils" }, { text: "Press Check again." }],
       },
     ],
     skip: ["Drafts: the tailored CV and cover letter PDFs"],

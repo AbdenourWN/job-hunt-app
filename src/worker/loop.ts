@@ -75,12 +75,12 @@ function failedAt(run: Run): string {
   if (["fill", "fix", "revise"].includes(run.kind) && draftId) return `/review/${draftId}`;
   if (run.kind === "draft" && jobIds?.length === 1) return `/jobs/${jobIds[0]}`;
   if (["contact", "email-find", "email-read", "message"].includes(run.kind) && jobId) return `/jobs/${jobId}#contacts`;
-  return { mail: "/settings?tab=gmail", add: "/add", resume: "/settings?tab=profile" }[run.kind] ?? "/activity";
+  return { mail: "/settings?tab=gmail", add: "/add", resume: "/settings?tab=profile", backup: "/settings?tab=data" }[run.kind] ?? "/activity";
 }
 
 function notifyFailed(db: AppDb, run: Run, message: string) {
-  // Gmail checks run by themselves, so one that fails (you're offline) would repeat: once a day says it.
-  const once = run.kind === "mail" ? { key: `failed:mail:${localDay()}` } : {};
+  // These run by themselves, so one that fails (you're offline, the backup disk isn't plugged in) would repeat: once a day says it.
+  const once = ["mail", "backup"].includes(run.kind) ? { key: `failed:${run.kind}:${localDay()}` } : {};
   notify(db, { kind: "problem", title: `${nameOf(run)} failed`, body: message.slice(0, 300), href: failedAt(run), ...once });
 }
 

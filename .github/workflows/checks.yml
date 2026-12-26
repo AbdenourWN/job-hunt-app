@@ -40,16 +40,11 @@ jobs:
           node-version: ${{ matrix.os == 'ubuntu-latest' && 22 || 24 }}
           cache: npm
 
-      # The tests that build PDFs skip themselves without LaTeX: Linux has it, so they run once.
-      - name: Install LaTeX and the PDF tools
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended poppler-utils
-
       - name: Install the packages
         id: install
         run: npm ci --no-audit --no-fund
+      - name: Get the PDF maker
+        run: npm run get-tectonic
       - name: Types
         run: npm run typecheck
       - name: Lint

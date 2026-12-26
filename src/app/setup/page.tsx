@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/bits";
 import { GateSync } from "@/components/gates";
+import { Logo } from "@/components/logo";
 import { ImportBody } from "@/components/profile/import-body";
 import { AiPanels, AutoPanel, BrowserPanel, GmailPanel, PlacesPanel, ProfilePanel, SendingPanel, WhatYouWantPanel } from "@/components/settings-panels";
 import { CheckAgain, FinishButton, FocusHeading, StepFooter, TestAi } from "@/components/setup/wizard-bits";
@@ -17,7 +18,8 @@ import { SETUP_STEPS, setupState, type SetupStep } from "@/setup/state";
 
 const ICONS: Record<SetupStep | "finish", LucideIcon> = { welcome: Rocket, ai: Bot, profile: UserRound, search: Search, places: MapPin, browser: AppWindow, email: Mail, pdf: FileText, auto: Timer, finish: Flag };
 type Place = SetupStep | "finish";
-const ORDER: Place[] = [...SETUP_STEPS, "finish"];
+/** The steps to show. The desktop program brings the PDF maker with it, so that step only shows if it went missing. */
+const stepsFor = (checks: SetupChecks): Place[] => [...SETUP_STEPS.filter((s) => s !== "pdf" || !checks.pdf.ok || process.env.JOB_HUNT_DESKTOP !== "1"), "finish"];
 
 export default function SetupPage({ searchParams }: PageProps<"/setup">) {
   return (
@@ -34,12 +36,13 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
   const state = setupState(db);
   const checks = await checkSetup(db);
   const missing = canFinish(checks);
-  const asked = ORDER.find((s) => s === params.step);
+  const order = stepsFor(checks);
+  const asked = order.find((s) => s === params.step);
   // Without a step: the first required one that isn't done, or the end.
   const step: Place = asked ?? (state.finishedAt ? "finish" : (missing[0] ?? "finish"));
-  const index = ORDER.indexOf(step);
-  const prev = index > 0 ? ORDER[index - 1] : null;
-  const next = ORDER[Math.min(index + 1, ORDER.length - 1)];
+  const index = order.indexOf(step);
+  const prev = index > 0 ? order[index - 1] : null;
+  const next = order[Math.min(index + 1, order.length - 1)];
   const importId = typeof params.import === "string" ? params.import : null;
   const requiredDone = (["ai", "profile", "places", "search"] as const).filter((s) => checks[s].ok).length;
 
@@ -53,7 +56,7 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
       <div className="relative mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8 lg:grid-cols-[260px_1fr] lg:gap-10 lg:py-10">
         <aside className="lg:sticky lg:top-10 lg:self-start">
           <div className="mb-5 flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-lg bg-brand text-[13px] font-bold text-primary-foreground shadow-[0_0_18px_-4px_var(--brand-2)]">JH</span>
+            <Logo className="size-9" />
             <div>
               <p className="font-heading text-base leading-tight font-bold">Job Hunt</p>
               <p className="text-xs text-muted-foreground">{state.finishedAt ? "Setup · done" : "Setup"}</p>
@@ -70,7 +73,7 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
           </div>
           <nav aria-label="Setup steps">
             <ol className="flex gap-1.5 overflow-x-auto pb-1 lg:grid lg:overflow-visible">
-              {ORDER.map((s, i) => (
+              {order.map((s, i) => (
                 <RailItem key={s} place={s} n={i + 1} current={s === step} ok={s === "finish" ? !!state.finishedAt : checks[s].ok} seen={s !== "finish" && state.seen.includes(s)} />
               ))}
             </ol>
@@ -87,10 +90,10 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
           <section key={step} aria-labelledby="step-title" className="grid animate-rise gap-6 rounded-2xl bg-card/70 p-5 shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_6%,transparent),0_24px_60px_-30px_var(--brand-1)] backdrop-blur md:p-8">
             <FocusHeading id="step-title" />
             {step === "finish" ? (
-              <Finish checks={checks} missing={missing} finished={!!state.finishedAt} />
+              <Finish checks={checks} count={order.length} missing={missing} finished={!!state.finishedAt} />
             ) : (
               <>
-                <StepHead step={step} n={index + 1} guide={GUIDE[step]} ok={checks[step].ok} detail={checks[step].detail} />
+                <StepHead step={step} n={index + 1} of={order.length} guide={GUIDE[step]} ok={checks[step].ok} detail={checks[step].detail} />
                 <StepBody step={step} checks={checks} importId={importId} />
                 {!isRequired(step) && GUIDE[step].skip && !checks[step].ok && <SkipBox items={GUIDE[step].skip!} />}
                 <StepFooter
@@ -154,14 +157,14 @@ function RailItem({ place, n, current, ok, seen }: { place: Place; n: number; cu
   );
 }
 
-function StepHead({ step, n, guide, ok, detail }: { step: SetupStep; n: number; guide: StepGuide; ok: boolean; detail: string }) {
+function StepHead({ step, n, of, guide, ok, detail }: { step: SetupStep; n: number; of: number; guide: StepGuide; ok: boolean; detail: string }) {
   const Icon = ICONS[step];
   const required = isRequired(step);
   return (
     <header className="grid gap-3">
       <p className="flex flex-wrap items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
         <span>
-          Step {n} of {ORDER.length}
+          Step {n} of {of}
         </span>
         <span aria-hidden="true">·</span>
         <span className={required ? "text-(--brand-3)" : undefined}>{required ? "Required" : "Optional"}</span>
@@ -270,7 +273,7 @@ function StepBody({ step, checks, importId }: { step: SetupStep; checks: SetupCh
       return importId ? (
         <ImportBody id={importId} backHref="/setup?step=profile" header={(title, description) => <Notice tone="blue">{`${title}: ${description}`}</Notice>} />
       ) : (
-        <ProfilePanel reviewBase="/setup?step=profile&import=" />
+        <ProfilePanel reviewBase="/setup?step=profile&import=" showOk={false} />
       );
     case "search":
       return <WhatYouWantPanel />;
@@ -339,13 +342,13 @@ function Welcome(): ReactNode {
   );
 }
 
-function Finish({ checks, missing, finished }: { checks: SetupChecks; missing: SetupStep[]; finished: boolean }) {
+function Finish({ checks, count, missing, finished }: { checks: SetupChecks; count: number; missing: SetupStep[]; finished: boolean }) {
   const closed = (Object.keys(FEATURE_NEEDS) as Feature[]).filter((f) => !gateFor(f, checks, getDb()).open);
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Step {ORDER.length} of {ORDER.length}
+          Step {count} of {count}
         </p>
         <h1 id="step-title" tabIndex={-1} className="font-heading text-2xl leading-tight font-semibold text-balance outline-none md:text-3xl">
           {finished ? "Setup is done" : missing.length ? "Almost there" : "Ready when you are"}

@@ -132,8 +132,8 @@ describe("reading Greenhouse and SmartRecruiters from their public job APIs", ()
 describe("the add run", () => {
   it("scores the job and stops there when drafts lack some setup", async () => {
     const { fetcher } = fakeFetch([["jobs.example.com", html(jobPage())]]);
-    const run = await add({ url: "https://jobs.example.com/acme/1" }, fetcher, fakeClaude(), { why: "Missing: pdflatex." });
-    expect(run).toMatchObject({ status: "done", summary: "Scored 80. Not drafted: drafts need some setup. Missing: pdflatex." });
+    const run = await add({ url: "https://jobs.example.com/acme/1" }, fetcher, fakeClaude(), { why: "Tectonic isn't here." });
+    expect(run).toMatchObject({ status: "done", summary: "Scored 80. Not drafted: drafts need some setup. Tectonic isn't here." });
     expect(db.select().from(runs).all().map((r) => r.kind)).toEqual(["add"]);
   });
 

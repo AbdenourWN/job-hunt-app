@@ -37,7 +37,7 @@ export const oauthFile = () => process.env.JOB_HUNT_GOOGLE_OAUTH ?? path.join(pr
 /** Your OAuth client, or null when its file isn't there yet. */
 export function readClient(): OAuthClient | null {
   try {
-    const c = JSON.parse(readFileSync(oauthFile(), "utf8")) as Partial<OAuthClient>;
+    const c = JSON.parse(readFileSync(/* turbopackIgnore: true */ oauthFile(), "utf8")) as Partial<OAuthClient>;
     return c.clientId && c.clientSecret ? { clientId: c.clientId, clientSecret: c.clientSecret } : null;
   } catch {
     return null;

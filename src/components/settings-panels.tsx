@@ -8,6 +8,7 @@ import { BROWSER_NAMES, defaultBrowser, findBrowsers, type ApplyBrowser } from "
 import { AiProviders, TaskAis } from "@/components/ai-settings";
 import { OpenBrowserButton } from "@/components/apply-buttons";
 import { AutoTasks } from "@/components/auto-tasks";
+import { BackupSettings, BackUpNowButton } from "@/components/backup-settings";
 import { ExternalLink, Notice, Panel, ToneBadge } from "@/components/bits";
 import { BrowserPicker } from "@/components/browser-picker";
 import { ConnectGmailButton, DisconnectGmailButton } from "@/components/gmail-buttons";
@@ -17,12 +18,17 @@ import { ResumeImport } from "@/components/profile/resume-import";
 import { SenderSettings } from "@/components/sender-settings";
 import { SearchHelper } from "@/components/search-helper";
 import { SearchForm } from "@/components/settings-forms";
+import { UpdateSwitch } from "@/components/update-settings";
+import { buttonVariants } from "@/components/ui/button";
+import { defaultBackupFolder, KEEP, sameDisk } from "@/data/backup";
+import { backupPlaces } from "@/data/disks";
 import { getDb } from "@/db/client";
 import { latestImport } from "@/db/imports";
-import { getRun, lastEnded } from "@/db/runs";
+import { activeRun, getRun, lastEnded } from "@/db/runs";
 import { sentToday } from "@/db/sent-emails";
 import { activePlaces, AI_TASKS, AUTO_TASKS, autoOn, getSetting, type AutoTask } from "@/db/settings";
-import { ago, day } from "@/lib/format";
+import { ago, day, megabytes } from "@/lib/format";
+import { homeDir } from "@/lib/home";
 import { oauthFile, readClient } from "@/mail/google";
 import { editorData } from "@/profile/editor-data";
 import { loadCv, loadProfile } from "@/profile/load";
@@ -60,8 +66,8 @@ function lastImportView() {
   return { id: last.id, source: last.source, when: ago(last.createdAt), state } as const;
 }
 
-/** Your profile and CV, each in its editor, under the resume import. `reviewBase` is where an import's review opens. */
-export function ProfilePanel({ reviewBase = "/settings/import/" }: { reviewBase?: string }) {
+/** Your profile and CV, each in its editor, under the resume import. `reviewBase` is where an import's review opens; `showOk` says that all is well. */
+export function ProfilePanel({ reviewBase = "/settings/import/", showOk = true }: { reviewBase?: string; showOk?: boolean }) {
   const { profile, cv, detailed, problems } = editorData();
   return (
     <div className="grid gap-4">
@@ -71,7 +77,7 @@ export function ProfilePanel({ reviewBase = "/settings/import/" }: { reviewBase?
             <span className="whitespace-pre-wrap">{p}</span>
           </Notice>
         ))
-      ) : (
+      ) : showOk && (
         <Notice tone="green">Your profile and CV pass the check. Each save is checked again, and the old version is kept in private/history.</Notice>
       )}
       <ResumeImport last={lastImportView()} reviewBase={reviewBase} />
@@ -156,6 +162,56 @@ export function SearchPanels() {
             </li>
           ))}
         </ul>
+      </Panel>
+    </>
+  );
+}
+
+/** Where your data is, and its backups. */
+export async function DataPanels() {
+  const db = getDb();
+  const backup = getSetting(db, "backup");
+  const last = getSetting(db, "lastBackup");
+  const folder = backup.folder ?? defaultBackupFolder();
+  const tried = lastEnded(db, "backup");
+  const failed = tried?.status === "failed" && backup.every !== "off" ? tried.error : null;
+  return (
+    <>
+      <Panel
+        title="Backups"
+        description={`A copy of your jobs, drafts, CV and settings, made while the app is open. The newest ${KEEP} are kept.`}
+        action={<BackUpNowButton busy={!!activeRun(db, "backup")} />}
+      >
+        <div className="grid gap-5">
+          {failed && <Notice tone="red">The last backup didn&apos;t work: {failed}</Notice>}
+          <p className="text-sm">
+            <span className="text-muted-foreground">Last backup: </span>
+            {last ? (
+              <>
+                {ago(last.at)}, {megabytes(last.bytes)}, in <span className="break-all">{last.path}</span>
+              </>
+            ) : (
+              "none yet"
+            )}
+          </p>
+          <BackupSettings key={`${backup.every} ${folder}`} initial={{ every: backup.every, folder }} places={await backupPlaces()} />
+          {backup.every !== "off" && sameDisk(folder, homeDir()) && <Notice>This folder is on the same disk as your data. If that disk fails, both are lost: a second disk is safer.</Notice>}
+          <Notice tone="orange">
+            Backups hold everything, your API keys and email app password too. Keep the folder private{/onedrive|dropbox|google drive/i.test(folder) ? ". This one is sent to a cloud service" : ""}. The sign-ins of the browser that fills forms
+            aren&apos;t included.
+          </Notice>
+        </div>
+      </Panel>
+      <Panel title="Where your data is" description="The desktop and browser versions can share this folder, one open at a time.">
+        <div className="grid justify-items-start gap-3 text-sm">
+          <p className="break-all">{homeDir()}</p>
+          {process.env.JOB_HUNT_DESKTOP === "1" && (
+            // The desktop program catches this address and asks for the folder itself (desktop/main.cjs).
+            <a href="/desktop/bring-in" className={buttonVariants({ variant: "outline", size: "sm", className: "h-auto min-h-8 py-1.5 whitespace-normal" })}>
+              Bring in data from the browser version or a backup
+            </a>
+          )}
+        </div>
       </Panel>
     </>
   );
@@ -313,6 +369,24 @@ export async function AutoPanel() {
   return (
     <Panel title="Automatic tasks" description="The work the app may start by itself. Switch each on or off; it saves as you flip it.">
       <AutoTasks initial={{ on: getSetting(db, "autoTasks"), collectEveryHours: getSetting(db, "collectEveryHours"), gmailEveryHours: getSetting(db, "gmailEveryHours"), notes }} />
+    </Panel>
+  );
+}
+
+/** The desktop version's own version, and looking for a newer one. The browser version is updated with its code instead. */
+export function UpdatePanel() {
+  return (
+    <Panel title="Updates" description="New versions come from the app's public page on GitHub. Nothing is downloaded or installed before you say yes.">
+      <div className="grid justify-items-start gap-4 text-sm">
+        <p>
+          <span className="text-muted-foreground">You have </span>Job Hunt {process.env.JOB_HUNT_VERSION}
+        </p>
+        <UpdateSwitch initial={getSetting(getDb(), "updateCheck")} />
+        {/* The desktop program catches this address and answers in its own dialog (desktop/main.cjs). */}
+        <a href="/desktop/check-updates" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Look for a new version now
+        </a>
+      </div>
     </Panel>
   );
 }

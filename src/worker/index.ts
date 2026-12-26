@@ -1,11 +1,13 @@
 /**
  * The worker: the background program that does the app's long work (collecting jobs, the free
- * checks, the fit check, drafting, a job you pasted, filling forms, Gmail checks, a draft's fixes, contact searches, Mailmeteor lookups, messages to the people found, company searches, sponsor registers, company research, what people say about companies, people at companies, a resume you import). The web app only queues runs in the database; this program
+ * checks, the fit check, drafting, a job you pasted, filling forms, Gmail checks, a draft's fixes, contact searches, Mailmeteor lookups, messages to the people found, company searches, sponsor registers, company research, what people say about companies, people at companies, a resume you import, backups). The web app only queues runs in the database; this program
  * takes them in order, does them and writes the results back. See loop.ts.
  */
 import { getDb } from "@/db/client";
 import { resumeInterrupted } from "@/db/runs";
+import { holdData } from "@/data/lock";
 import { addHandler } from "./add";
+import { backupHandler } from "./backup";
 import { checkHandler } from "./check";
 import { collectHandler } from "./collect";
 import { companiesHandler, registerHandler } from "./companies";
@@ -49,8 +51,18 @@ const handlers: Record<string, Handler> = {
   people: peopleHandler(),
   "company-message": companyMessageHandler(),
   resume: resumeHandler(),
+  backup: backupHandler(),
 };
 
+// Held until this program ends, so the desktop and browser versions never work on the same data at once.
+if (!process.env.JOB_HUNT_DB) {
+  try {
+    holdData();
+  } catch (err) {
+    console.error(`[worker] stopped: ${(err as Error).message}`);
+    process.exit(3);
+  }
+}
 const db = getDb();
 const resumed = resumeInterrupted(db);
 console.log(`[worker] started${resumed ? `, carrying on ${resumed} interrupted run${resumed === 1 ? "" : "s"}` : ""}`);

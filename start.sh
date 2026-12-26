@@ -82,51 +82,7 @@ else
   ok "Up to date"
 fi
 
-# ---- 3. Your folders and the database -------------------------------------------------------------
-step "Your data"
-mkdir -p data private
-ok "data/ holds the database, private/ your profile (git never uploads either)"
-npm run --silent db:migrate >/dev/null || fail "Preparing the database failed: run npm run db:migrate to see why."
-ok "Database ready"
-for f in profile.md cv.json; do
-  [ -f "private/$f" ] || warn "private/$f is missing: the setup page will help you import your resume or fill it in."
-done
-
-# ---- 4. An AI -------------------------------------------------------------------------------------
-step "AI"
-found_ai=0
-if command -v claude >/dev/null 2>&1; then ok "Claude Code found"; found_ai=1; fi
-if command -v codex >/dev/null 2>&1; then ok "Codex found"; found_ai=1; fi
-[ "$found_ai" = 1 ] || warn "Neither Claude Code nor Codex is installed. You can add OpenRouter, Gemini or a local model in Settings → AI."
-
-# ---- 5. A browser for filling forms ----------------------------------------------------------------
-step "Browser"
-browsers="$(npx --no-install tsx scripts/find-browser.ts 2>/dev/null || true)"
-found_names="$(printf '%s\n' "$browsers" | sed -n 's/^found //p' | paste -sd ',' - | sed 's/,/, /g')"
-default_name="$(printf '%s\n' "$browsers" | sed -n 's/^default //p')"
-other_default="$(printf '%s\n' "$browsers" | sed -n 's/^default-other //p')"
-if [ -n "$found_names" ]; then
-  ok "Found: $found_names${default_name:+ (your default: $default_name)}"
-  [ -n "$other_default" ] && warn "Your default browser ($other_default) can't fill forms: the app uses one of the above. Change it in Settings → Browser."
-else
-  warn "No Chromium-based browser found: forms are filled in Brave, Chrome, Edge, Vivaldi, Opera or Chromium (not Firefox or Safari). Everything else works without one."
-fi
-
-# ---- 6. PDF tools for drafts --------------------------------------------------------------------------
-step "PDF tools"
-missing_tools=""
-for t in pdflatex pdftotext pdftoppm; do command -v "$t" >/dev/null 2>&1 || missing_tools="$missing_tools $t"; done
-if [ -z "$missing_tools" ]; then
-  ok "pdflatex, pdftotext and pdftoppm found"
-else
-  warn "Missing:$missing_tools. Drafts need them to make the CV and letter PDFs; everything else works without."
-  case "$OS" in
-    windows) echo "      MiKTeX (https://miktex.org/download) gives pdflatex and pdftoppm; Git for Windows gives pdftotext." ;;
-    *)       echo "      your package manager: texlive-latex-extra (or texlive) and poppler-utils" ;;
-  esac
-fi
-
-# ---- 7. The port ----------------------------------------------------------------------------------
+# ---- 3. The port ----------------------------------------------------------------------------------
 step "Port $PORT"
 URL="http://127.0.0.1:$PORT"
 port_free() { node -e 'const s=require("net").createServer();s.once("error",()=>process.exit(1));s.listen(+process.argv[1],"127.0.0.1",()=>s.close(()=>process.exit(0)))' "$1"; }
@@ -153,6 +109,68 @@ if ! port_free "$PORT"; then
   exit 1
 fi
 ok "Free"
+
+# ---- 4. Your folders and the database -------------------------------------------------------------
+step "Your data"
+mkdir -p data
+where="$(npx --no-install tsx scripts/data-folder.ts)" || fail "Your data can't be used: see the message above."
+offered="$(printf '%s\n' "$where" | sed -n 's/^offer //p')"
+if [ -n "$offered" ] && [ -t 0 ]; then
+  printf '    The desktop version has its data on this computer: %s\n' "$offered"
+  printf '    Use the same jobs, drafts and CV here? [Y/n] '
+  read -r answer || answer="n"
+  case "$answer" in
+    [nN]*) ;;
+    *) where="$(npx --no-install tsx scripts/data-folder.ts use)" || fail "Your data can't be used: see the message above." ;;
+  esac
+fi
+DATA_HOME="$(printf '%s\n' "$where" | sed -n 's/^home //p')"
+mkdir -p "$DATA_HOME/private"
+ok "In $DATA_HOME: data/ holds the database, private/ your profile (git never uploads either)"
+npx --no-install tsx src/db/migrate.ts >/dev/null || fail "Job Hunt can't start: see the message above."
+ok "Database ready"
+for f in profile.md cv.json; do
+  [ -f "$DATA_HOME/private/$f" ] || warn "private/$f is missing: the setup page will help you import your resume or fill it in."
+done
+
+# ---- 5. An AI -------------------------------------------------------------------------------------
+step "AI"
+found_ai=0
+if command -v claude >/dev/null 2>&1; then ok "Claude Code found"; found_ai=1; fi
+if command -v codex >/dev/null 2>&1; then ok "Codex found"; found_ai=1; fi
+[ "$found_ai" = 1 ] || warn "Neither Claude Code nor Codex is installed. You can add OpenRouter, Gemini or a local model in Settings → AI."
+
+# ---- 6. A browser for filling forms ----------------------------------------------------------------
+step "Browser"
+browsers="$(npx --no-install tsx scripts/find-browser.ts 2>/dev/null || true)"
+found_names="$(printf '%s\n' "$browsers" | sed -n 's/^found //p' | paste -sd ',' - | sed 's/,/, /g')"
+default_name="$(printf '%s\n' "$browsers" | sed -n 's/^default //p')"
+other_default="$(printf '%s\n' "$browsers" | sed -n 's/^default-other //p')"
+if [ -n "$found_names" ]; then
+  ok "Found: $found_names${default_name:+ (your default: $default_name)}"
+  [ -n "$other_default" ] && warn "Your default browser ($other_default) can't fill forms: the app uses one of the above. Change it in Settings → Browser."
+else
+  warn "No Chromium-based browser found: forms are filled in Brave, Chrome, Edge, Vivaldi, Opera or Chromium (not Firefox or Safari). Everything else works without one."
+fi
+
+# ---- 7. The PDF maker for drafts ----------------------------------------------------------------------
+step "PDF maker"
+tectonic="tools/tectonic"
+[ "$OS" = "windows" ] && tectonic="tools/tectonic.exe"
+if [ ! -f "$tectonic" ] && [ -t 0 ]; then
+  printf '    Drafts need Tectonic to make the CV and letter PDFs: one free program file, kept in this folder.\n'
+  printf '    Download it from its official GitHub page (10 to 21 MB)? [Y/n] '
+  read -r answer || answer="n"
+  case "$answer" in
+    [nN]*) ;;
+    *) node scripts/get-tectonic.mjs | sed 's/^/    /' || true ;;
+  esac
+fi
+if [ -f "$tectonic" ]; then
+  ok "Tectonic is here"
+else
+  warn "No Tectonic: drafts can't make PDFs; everything else works. To get it: npm run get-tectonic"
+fi
 
 # ---- 8. Build (the fast version only) ------------------------------------------------------------
 if [ "$MODE" = "fast" ]; then

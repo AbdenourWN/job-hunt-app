@@ -1,6 +1,6 @@
 @echo off
 rem Job Hunt for Windows: double-click this file, or run "start.cmd --dev" and the other options of start.sh.
-rem It runs start.sh in Git Bash, which comes with Git for Windows (drafts need its pdftotext too).
+rem It runs start.sh in Git Bash, which comes with Git for Windows.
 setlocal
 cd /d "%~dp0"
 set "GITBASH="

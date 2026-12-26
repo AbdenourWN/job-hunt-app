@@ -1,22 +1,15 @@
-import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChoice, cvTex, defaultChoice, shorter } from "./cv";
 import { testCv } from "./fakes";
+import { pdfPreview } from "./folder";
 import { compilePdf, tex, unprintable } from "./latex";
 import { letterTex } from "./letter";
 import { cvForClaude } from "./prompt";
 import { atsFlags, factFlags, hasTerm, lengthFlag, skillClaimFlags, writingFlags } from "./review";
-
-// The PDF tests need pdflatex and pdftotext (pdftotext -v ends with code 99, so only "not found" counts).
-const installed = (cmd: string, arg: string) => {
-  try {
-    execFileSync(cmd, [arg], { stdio: "ignore" });
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code !== "ENOENT";
-  }
-};
-const hasLatex = installed("pdflatex", "--version") && installed("pdftotext", "-v");
+import { canMakePdfs } from "./tectonic";
 
 const skills = (cv = testCv()) => cv.skills.map((g) => ({ group: g.label, items: g.items }));
 
@@ -131,7 +124,7 @@ describe("the free checks", () => {
   });
 });
 
-describe.skipIf(!hasLatex)("building the PDFs with pdflatex", () => {
+describe.skipIf(!canMakePdfs())("building the PDFs with Tectonic", () => {
   it("builds a one-page CV whose text reads back whole", async () => {
     const cv = testCv();
     const pdf = await compilePdf(cvTex(cv, defaultChoice(cv)));
@@ -152,7 +145,35 @@ describe.skipIf(!hasLatex)("building the PDFs with pdflatex", () => {
     }
   }, 30_000);
 
+  it("keeps symbols, accents and joined letters as plain text", async () => {
+    const cv = testCv();
+    const line = "Cut office costs by €3,000 with an efficient “offline first” flow, for José Núñez, Łukasz Wójcik & Çağrı Öztürk.";
+    cv.experience[0] = { ...cv.experience[0], show: 1, lines: [line] };
+    const pdf = await compilePdf(cvTex(cv, defaultChoice(cv)));
+    expect(pdf.text.replace(/\s+/g, " ")).toContain(line);
+  }, 30_000);
+
+  it("has every letter the texts may hold", async () => {
+    const all = [...Array.from({ length: 0x17f - 0xa1 + 1 }, (_, i) => String.fromCodePoint(0xa1 + i)), ..."ȘșȚț‐‑−‚„‹›•…€™→≤≥"];
+    const letters = all.filter((c) => !unprintable([c]).length);
+    const source = cvTex(testCv(), defaultChoice(testCv())).replace("\\begin{document}", () => `\\begin{document}\n${letters.map(tex).join(" ")}\n\n`);
+    const { text } = await compilePdf(source);
+    const read = text.normalize("NFKC"); // "µ" reads back as the Greek letter it looks like
+    expect(letters.filter((c) => !text.includes(c) && !read.includes(c.normalize("NFKC")))).toEqual([]);
+    expect(all.filter((c) => !letters.includes(c))).toEqual([..."\u00adĸŉŦŧ"]);
+  }, 30_000);
+
+  it("draws the first page as a picture", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "job-hunt-preview-"));
+    const file = path.join(dir, "cv.pdf");
+    writeFileSync(file, (await compilePdf(cvTex(testCv(), defaultChoice(testCv())))).bytes);
+    const png = await pdfPreview(file);
+    rmSync(dir, { recursive: true });
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1190, 1682]); // A4 at 144 dots per inch
+  }, 30_000);
+
   it("says what failed when LaTeX can't build it", async () => {
-    await expect(compilePdf("\\documentclass{article}\\begin{document}\\undefinedcommand\\end{document}")).rejects.toThrow(/pdflatex could not build the PDF: ! Undefined control sequence/);
+    await expect(compilePdf("\\documentclass{article}\\begin{document}\\undefinedcommand\\end{document}")).rejects.toThrow(/could not be built: ! Undefined control sequence/);
   }, 30_000);
 });

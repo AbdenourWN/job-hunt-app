@@ -15,6 +15,11 @@
 
 # next.js
 /.next/
+/.next-desktop/
+/desktop/node_modules/
+/desktop/out/
+/desktop/dist/
+/desktop/dist-test/
 /out/
 
 # production
@@ -43,3 +48,7 @@ next-env.d.ts
 # your data: the database, and your profile and CV lines
 /data/
 /private/
+
+# the program that makes the PDFs: npm run get-tectonic
+/tools/tectonic
+/tools/tectonic.exe

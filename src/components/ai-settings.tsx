@@ -397,7 +397,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
   const effortItems = [...efforts.levels.map((e) => ({ value: e, label: EFFORT_LABELS[e] })), { value: "default", label: efforts.fallback }];
 
   return (
-    <li className={cn("grid gap-3 rounded-xl border p-3.5 transition-colors duration-200 md:grid-cols-[minmax(0,1fr)_150px_minmax(0,1.2fr)_170px_auto] md:items-end", dirty ? "border-(--brand-1)/30 bg-(--glow)" : "border-border bg-muted/30")}>
+    <li className={cn("grid gap-3 rounded-xl border p-3.5 transition-colors duration-200 lg:grid-cols-[minmax(0,1fr)_150px_minmax(0,1.2fr)_170px_auto] lg:items-end", dirty ? "border-(--brand-1)/30 bg-(--glow)" : "border-border bg-muted/30")}>
       <div className="min-w-0 self-center">
         <p className="flex items-center gap-1.5 font-medium">
           {info.title}
@@ -498,12 +498,12 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
         </Button>
       </div>
       {(note || list === "failed") && (
-        <p id={noteId} className="text-xs text-muted-foreground md:col-span-5">
+        <p id={noteId} className="text-xs text-muted-foreground lg:col-span-5">
           {list === "failed" && kind === "api" ? "Couldn't load its models: type one, or Check the AI above. " : ""}
           {note}
         </p>
       )}
-      <p role="status" className="empty:hidden md:col-span-5">
+      <p role="status" className="empty:hidden lg:col-span-5">
         {result && <Status tone={result.tone}>{result.text}</Status>}
         {save.error && <Status tone="red">{save.error}</Status>}
         {save.saved && !dirty && <Status tone="green">Saved</Status>}

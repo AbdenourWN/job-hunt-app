@@ -1,4 +1,4 @@
-import { AppWindow, BookUser, Mail, MessageSquareText, Search, SearchX, Sparkles, Timer } from "lucide-react";
+import { AppWindow, BookUser, CircleArrowUp, DatabaseBackup, Mail, MessageSquareText, Search, SearchX, Sparkles, Timer } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { EmptyNote, PageHeader, PageLoading, Panel } from "@/components/bits";
@@ -15,9 +15,9 @@ import { UrlTabs } from "@/components/url-tabs";
 import { getDb } from "@/db/client";
 import { findAnswers, listAnswers, type Answer } from "@/db/drafts";
 import { AUTO_TASKS, autoOn, getSetting } from "@/db/settings";
-import { AiPanels, AutoPanel, BrowserPanel, GmailPanel, PlacesPanel, ProfilePanel, SearchPanels, SendingPanel } from "@/components/settings-panels";
+import { AiPanels, AutoPanel, BrowserPanel, DataPanels, GmailPanel, PlacesPanel, ProfilePanel, SearchPanels, SendingPanel, UpdatePanel } from "@/components/settings-panels";
 
-const TABS = ["automatic", "ai", "search", "answers", "profile", "gmail", "browser"] as const;
+const TABS = ["automatic", "ai", "search", "answers", "profile", "gmail", "browser", "data", "updates"] as const;
 const ANSWER_SORT: SortList = { list: "answers", sortParam: "sort", dirParam: "dir", pageParams: ["page"], columns: { created: "desc", question: "asc" }, fallback: "created" };
 const ANSWER_BY = { created: (a: Answer) => a.id, question: (a: Answer) => a.question };
 
@@ -33,7 +33,8 @@ async function Settings({ searchParams }: { searchParams: Promise<Record<string,
   const params = await searchParams;
   await connection();
   const db = getDb();
-  const tab = TABS.find((t) => t === params.tab) ?? "automatic";
+  const isDesktop = process.env.JOB_HUNT_DESKTOP === "1";
+  const tab = TABS.find((t) => t === params.tab && (t !== "updates" || isDesktop)) ?? "automatic";
   const answers = listAnswers(db);
   const answerQ = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim() ?? "";
   const answerSort = await askedSort(params, ANSWER_SORT);
@@ -72,6 +73,16 @@ async function Settings({ searchParams }: { searchParams: Promise<Record<string,
             <AppWindow aria-hidden="true" />
             Apply browser
           </TabsTrigger>
+          <TabsTrigger value="data" className="h-9 px-3.5">
+            <DatabaseBackup aria-hidden="true" />
+            Your data
+          </TabsTrigger>
+          {isDesktop && (
+            <TabsTrigger value="updates" className="h-9 px-3.5">
+              <CircleArrowUp aria-hidden="true" />
+              Updates
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="automatic">
@@ -132,6 +143,16 @@ async function Settings({ searchParams }: { searchParams: Promise<Record<string,
         <TabsContent value="browser">
           <BrowserPanel />
         </TabsContent>
+
+        <TabsContent value="data" className="grid gap-5">
+          <DataPanels />
+        </TabsContent>
+
+        {isDesktop && (
+          <TabsContent value="updates">
+            <UpdatePanel />
+          </TabsContent>
+        )}
       </UrlTabs>
     </>
   );

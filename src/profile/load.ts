@@ -6,9 +6,10 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { Cv } from "./cv";
+import { homePath } from "@/lib/home";
 
 /** Where your files live. JOB_HUNT_PRIVATE can point elsewhere (the tests use a temporary folder). */
-export const privateDir = () => process.env.JOB_HUNT_PRIVATE ?? path.join(process.cwd(), "private");
+export const privateDir = () => process.env.JOB_HUNT_PRIVATE ?? homePath("private");
 
 /** A problem with your files, worded for you: which file, and what to fix. */
 export class ProfileError extends Error {

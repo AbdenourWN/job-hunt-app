@@ -1,0 +1,25 @@
+{
+  "name": "job-hunt-desktop",
+  "productName": "Job Hunt",
+  "version": "0.8.0",
+  "private": true,
+  "description": "Job Hunt as a program you install and open",
+  "homepage": "https://github.com/AbdenourWN/job-hunt-app",
+  "author": "AbdenourWN",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "electron .",
+    "dist": "node build.mjs && electron-builder --publish never",
+    "dist:twin": "node twin.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}

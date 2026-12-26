@@ -1,13 +1,15 @@
 /** Where drafts' files live, for the worker that writes them and the web app that shows them. */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { homePath } from "@/lib/home";
+import { pngOf } from "@/lib/png";
 
 const run = promisify(execFile);
 
-export const DRAFTS_DIR = () => process.env.JOB_HUNT_DRAFTS ?? path.join(process.cwd(), "data", "drafts");
+export const DRAFTS_DIR = () => process.env.JOB_HUNT_DRAFTS ?? homePath("data", "drafts");
 
 /** A folder directly inside the drafts folder, or null: a folder name can never point anywhere else on the disk. */
 function insideDrafts(folder: string, root: string): string | null {
@@ -71,16 +73,16 @@ export async function recycleFolders(folders: string[], root = DRAFTS_DIR(), rec
   return dirs.filter((d) => existsSync(d)).length;
 }
 
-/**
- * The PDF's first page as a PNG, drawn by pdftoppm (it comes with MiKTeX), so the screens can show it in
- * any browser. Nothing is written in the draft's folder: the image is made in a temporary folder each time.
- */
+/** The PDF's first page as a PNG, drawn by PDFium (the PDF engine Chrome uses), so the screens can show it in any browser. */
 export async function pdfPreview(pdf: string): Promise<Buffer> {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "job-hunt-preview-"));
+  const { PDFiumLibrary } = await import("@hyzyla/pdfium");
+  const library = await PDFiumLibrary.init();
   try {
-    await run("pdftoppm", ["-png", "-r", "144", "-singlefile", pdf, path.join(dir, "page")], { timeout: 20_000 });
-    return readFileSync(path.join(dir, "page.png"));
+    const document = await library.loadDocument(readFileSync(pdf));
+    const { data, width, height } = await document.getPage(0).render({ scale: 2, render: "bitmap" });
+    document.destroy();
+    return pngOf({ data, width, height });
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    library.destroy();
   }
 }

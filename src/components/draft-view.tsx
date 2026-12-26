@@ -83,7 +83,7 @@ function PdfPanel({ draft, kind }: { draft: Draft; kind: "cv" | "letter" }) {
         </div>
       }
     >
-      {/* The page drawn as an image (pdftoppm), so it shows in any browser; Open shows the real PDF. */}
+      {/* The page drawn as an image, so it shows in any browser; Open shows the real PDF. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a local route's image, nothing to optimise */}
       <img
         src={`${src}?preview&v=${draft.id}`}

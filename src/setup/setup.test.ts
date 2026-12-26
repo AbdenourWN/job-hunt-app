@@ -8,7 +8,7 @@ import { applyMigrations, openDb, type AppDb } from "@/db/client";
 import { claudeCalls } from "@/db/schema";
 import { getSetting, setSetting } from "@/db/settings";
 import { testCv } from "@/draft/fakes";
-import { canFinish, checkSetup, gateFor, missingPdfTools } from "./checks";
+import { canFinish, checkSetup, gateFor } from "./checks";
 import { closedFeatures, closedNow, RUN_FEATURE, withGates } from "./gates";
 import { saveSetup, setupState } from "./state";
 import { notifications, runs } from "@/db/schema";
@@ -104,9 +104,5 @@ describe("setup", () => {
     ]);
     expect(db.select().from(notifications).all()).toMatchObject([{ body: "Gmail isn't connected.", href: "/setup?step=email" }]);
     expect(RUN_FEATURE).not.toHaveProperty("check");
-  });
-
-  it("lists the PDF tools that aren't installed", async () => {
-    expect(await missingPdfTools(async (bin) => bin === "pdflatex")).toEqual(["pdftotext", "pdftoppm"]);
   });
 });

@@ -4,9 +4,7 @@ import { compilePdf } from "./latex";
 import { cvTex, defaultChoice, shorter } from "./cv";
 import { testCv } from "./fakes";
 import { beyondSource, droppable, tailorCv, type TailoredCvAnswer } from "./tailor";
-import { spawnSync } from "node:child_process";
-
-const hasLatex = !spawnSync("pdflatex", ["--version"]).error && !spawnSync("pdftotext", ["-v"]).error;
+import { canMakePdfs } from "./tectonic";
 
 const full = (): Cv => {
   const cv = testCv();
@@ -112,7 +110,7 @@ describe("fitting a tailored CV on a page", () => {
     expect(shorter(defaultChoice({ ...testCv(), experience: [], projects: [] }))).toBeNull();
   });
 
-  it.skipIf(!hasLatex)("builds the PDF, with and without projects", async () => {
+  it.skipIf(!canMakePdfs())("builds the PDF, with and without projects", async () => {
     const { tailored } = tailorCv(full(), "", answer(), []);
     const choice = defaultChoice(tailored.cv);
     const [all, none] = await Promise.all([compilePdf(cvTex(tailored.cv, choice)), compilePdf(cvTex(tailored.cv, { ...choice, lines: { ...choice.lines, bot: [] } }))]);

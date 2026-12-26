@@ -36,9 +36,31 @@ With `npm run dev` running:
 | `src/apply/` | the apply browser and filling forms |
 | `src/mail/` | reading Gmail and sending email |
 | `src/contacts/`, `src/companies/` | people and messages, and the companies you track |
+| `src/data/` | where your data is: the lock, backups, and bringing it into the desktop version |
 | `src/lib/` | small shared helpers |
 | `data/` | the database and the drafts' files (not in git) |
 | `private/` | your profile and CV lines (not in git) |
+
+## The desktop program
+
+In `desktop/`, with its own packages (`npm ci` there once). It runs the same screens and worker inside Electron.
+
+- `node desktop/build.mjs` builds what goes in it (`desktop/out/`), and `npm run dist` in `desktop/` makes the installer too
+  (`desktop/dist/`).
+- `node desktop/smoke.mjs` opens it hidden, on invented data in a temporary folder, and tries everything.
+- `node desktop/test-installer.mjs <setup.exe>` installs, updates and uninstalls in a throwaway folder and checks that
+  nothing else is touched. Run it before you give anyone an installer. Where Job Hunt is installed, test a twin under
+  another name: `npm run dist:twin`, then give the test its installer and `"Job Hunt Test"`. Build the real one again after.
+  The twin also updates itself to a next version, served by the test in place of GitHub.
+- `.github/workflows/desktop.yml` does all of this on GitHub, for Windows and Linux. A version tag also makes a draft
+  release with the files, and the notes from `CHANGELOG.md`.
+- `desktop/update.cjs` looks for new versions on the public repository's Releases page. A release needs the tag `v<version>`
+  and, from `desktop/dist/`, the installer, its `.blockmap` (so an update downloads only what changed) and `latest.yml`.
+
+## The logo
+
+`npx tsx scripts/make-icons.ts` draws it and makes every icon file: the app's pages, the browser tab, the pop-ups and the
+desktop program. Change the drawing there, not the files.
 
 ## Before you send a change
 
@@ -46,8 +68,10 @@ With `npm run dev` running:
 - GitHub runs the same checks, builds the app and starts it from a fresh copy (`.github/workflows/checks.yml`): on
   Linux and Windows, or on Linux only for a push while the repository is private. **Run workflow** on the
   Actions page runs both. `npm run smoke` is that start; it runs only in a copy without a database.
-- Tests that need a browser or LaTeX skip themselves where there is none.
+- Tests that need a browser or the PDF maker (`npm run get-tectonic`) skip themselves where there is none.
 - Tests use invented people and companies only. Never put real personal data in the repo.
 - `JOB_HUNT_DB`, `JOB_HUNT_PRIVATE` and `JOB_HUNT_DRAFTS` point the app at another database and other folders, so you
   can try things without touching your own.
+- `JOB_HUNT_HOME` moves both folders at once. Set it when you try things with setup finished, and set the backup's folder too:
+  backups go to your real Documents otherwise.
 - `./start.sh` switches off Next.js's usage statistics. With `npm run dev`, run `npx next telemetry disable` once.

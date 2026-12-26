@@ -1,0 +1,51 @@
+# Wraps desktop/out/app (made by build.mjs) with Electron: npm run dist, in this folder.
+# Not the id of 0.1.0, the first trial: it let you pick the folder, and removing or updating it deletes that whole folder,
+# whatever else is in it. Under another id, a newer installer never runs that old uninstaller.
+appId: io.github.abdenourwn.job-hunt
+productName: Job Hunt
+copyright: MIT licence, AbdenourWN
+directories:
+  output: dist
+files:
+  - main.cjs
+  - update.cjs
+  - package.json
+  - icon/linux/512x512.png
+extraResources:
+  # Plain files, not packed into one: the app's programs read them as folders.
+  - from: out/app
+    to: app
+    filter: ["**/*"]
+  # It leaves a node_modules folder out unless it is named itself.
+  - from: out/app/node_modules
+    to: app/node_modules
+    filter: ["**/*"]
+electronLanguages: [en-US]
+afterPack: ./uninstall-list.cjs
+# Where the program looks for new versions (update.cjs). Building never uploads anything: every command says --publish never.
+publish:
+  provider: github
+  owner: AbdenourWN
+  repo: job-hunt-app
+# The icons come from scripts/make-icons.ts.
+win:
+  icon: icon/icon.ico
+  target: [nsis]
+nsis:
+  # One click, for your own account: no questions and no administrator password. It always gets a folder of its own.
+  oneClick: true
+  perMachine: false
+  # The uninstaller deletes its own files by name (uninstall-list.cjs), never a whole folder.
+  include: out/uninstall.nsh
+  # Uninstalling leaves your jobs, CV and letters where they are.
+  deleteAppDataOnUninstall: false
+  artifactName: Job-Hunt-Setup-${version}.${ext}
+# The usual kind of AppImage needs libfuse2, which Ubuntu no longer has since 22.04. This one brings what it needs.
+toolsets:
+  appimage: "1.0.3"
+linux:
+  icon: icon/linux
+  target: [AppImage, deb]
+  category: Office
+  artifactName: Job-Hunt-${version}.${ext}
+  maintainer: AbdenourWN <94290270+AbdenourWN@users.noreply.github.com>

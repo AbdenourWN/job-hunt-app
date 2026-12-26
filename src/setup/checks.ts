@@ -1,15 +1,15 @@
 /**
  * What works on this computer, step by step, checked for real each time (not from boxes ticked): an AI answers,
  * your profile and CV pass their checks, what to search and where are confirmed, a browser can fill forms, email is
- * connected, and the PDF tools are there. From that, which features are open and what each still needs.
+ * connected, and PDFs can be made. From that, which features are open and what each still needs.
  */
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { currentBrowser } from "@/apply/browser";
 import type { AppDb } from "@/db/client";
 import { claudeCalls } from "@/db/schema";
 import { activePlaces, getSetting } from "@/db/settings";
+import { canMakePdfs } from "@/draft/tectonic";
 import { loadCv, loadProfile, ProfileError } from "@/profile/load";
 import { REQUIRED_STEPS, SETUP_STEPS, setupState, type SetupStep } from "./state";
 
@@ -19,24 +19,6 @@ export interface StepCheck {
   detail: string;
 }
 export type SetupChecks = Record<SetupStep, StepCheck>;
-
-const win = process.platform === "win32";
-let toolsCache: { at: number; missing: string[] } | null = null;
-
-/** Whether a program is on the PATH: `where` on Windows, `which` elsewhere. */
-function onPath(bin: string): Promise<boolean> {
-  return new Promise((resolve) => execFile(win ? "where.exe" : "which", [bin], { timeout: 5000, windowsHide: true }, (err) => resolve(!err)));
-}
-
-/** The PDF tools drafts need that aren't on the PATH: pdflatex (MiKTeX or TeX Live), pdftotext and pdftoppm. Looked at once a minute. */
-export async function missingPdfTools(look?: (bin: string) => Promise<boolean>): Promise<string[]> {
-  if (!look && toolsCache && Date.now() - toolsCache.at < 60_000) return toolsCache.missing;
-  const tools = ["pdflatex", "pdftotext", "pdftoppm"];
-  const found = await Promise.all(tools.map((t) => (look ?? onPath)(t)));
-  const missing = tools.filter((_, i) => !found[i]);
-  if (!look) toolsCache = { at: Date.now(), missing };
-  return missing;
-}
 
 function aiCheck(db: AppDb): StepCheck {
   const state = setupState(db);
@@ -92,7 +74,6 @@ function emailCheck(db: AppDb): StepCheck {
 
 export async function checkSetup(db: AppDb): Promise<SetupChecks> {
   const state = setupState(db);
-  const missing = await missingPdfTools();
   return {
     welcome: { ok: state.seen.includes("welcome"), detail: "How the app works." },
     ai: aiCheck(db),
@@ -101,7 +82,7 @@ export async function checkSetup(db: AppDb): Promise<SetupChecks> {
     places: placesCheck(db),
     browser: browserCheck(),
     email: emailCheck(db),
-    pdf: missing.length ? { ok: false, detail: `Missing: ${missing.join(", ")}. Drafts need them to make the CV and letter PDFs.` } : { ok: true, detail: "pdflatex, pdftotext and pdftoppm are installed." },
+    pdf: canMakePdfs() ? { ok: true, detail: "Tectonic is here: the CV and letter PDFs can be made." } : { ok: false, detail: "Tectonic isn't here. Drafts need it to make the CV and letter PDFs." },
     auto: { ok: !!state.confirmed.auto, detail: "Which work the app may start by itself." },
   };
 }

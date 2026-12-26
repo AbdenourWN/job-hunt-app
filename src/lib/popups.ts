@@ -46,7 +46,7 @@ export function subscribePopups(callback: () => void) {
 /** Shows one pop-up. A pop-up with the same tag replaces the last, so two open tabs don't show it twice. */
 export function showPopup(popup: { title: string; body?: string | null; tag: string; onClick?: () => void }) {
   try {
-    const shown = new Notification(popup.title, { body: popup.body ?? undefined, tag: popup.tag, icon: "/favicon.ico" });
+    const shown = new Notification(popup.title, { body: popup.body ?? undefined, tag: popup.tag, icon: "/icon.png" });
     shown.onclick = () => {
       window.focus();
       shown.close();

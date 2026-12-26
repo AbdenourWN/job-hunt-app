@@ -50,6 +50,10 @@ export interface CompanyPrefs {
   avoid: string;
 }
 
+/** How often your data is backed up. */
+export const BACKUP_EVERY = ["off", "day", "week", "2weeks", "month"] as const;
+export type BackupEvery = (typeof BACKUP_EVERY)[number];
+
 /** Every setting and its default. A setting with no row in the table has its default. */
 export const DEFAULTS = {
   /** The most AI usage a day in dollars, counting what has a price: Claude (at API prices), OpenAI by key and OpenRouter. 0 means no cap. */
@@ -133,6 +137,12 @@ export const DEFAULTS = {
   jobPrefs: null as JobPrefs | null,
   /** The apply browser: your default browser when it's Chromium-based ("auto"), a browser by name, or a program you point to. */
   applyBrowser: { choice: "auto", path: null } as BrowserChoice,
+  /** How often your data is backed up, and where. Null: "Job Hunt App Backup Data" in your Documents. */
+  backup: { every: "2weeks", folder: null } as { every: BackupEvery; folder: string | null },
+  /** The last backup that worked. */
+  lastBackup: null as { at: string; folder: string; path: string; bytes: number } | null,
+  /** Whether the desktop version looks for a new version once a day. */
+  updateCheck: true as boolean,
   /** When each sponsor register was last read, the date it says it was updated, and how many sponsors it held. */
   registers: {} as Partial<Record<"nl" | "gb", { fetchedAt: string; listedOn: string | null; count: number }>>,
 };

@@ -51,7 +51,7 @@ const fakeClaude = (answer: FixAnswer = reply) =>
     durationMs: 20_000,
   }));
 
-/** A fake pdflatex: one page, and the PDF reads back as the source, so a term added to the CV really shows up. */
+/** A fake PDF maker: one page, and the PDF reads back as the source, so a term added to the CV really shows up. */
 const compile = vi.fn<Compile>(async (source) => ({ bytes: Buffer.from("%PDF-fake"), pages: 1, text: source }));
 
 function addDraft(over: Partial<typeof drafts.$inferInsert> = {}): Draft {
@@ -258,12 +258,12 @@ describe("Applying fixes", () => {
   it("keeps the draft when LaTeX fails, and says why", async () => {
     const { draft } = await suggest(addDraft());
     const { LatexError } = await import("@/draft/latex");
-    compile.mockRejectedValueOnce(new LatexError("pdflatex could not build the PDF"));
+    compile.mockRejectedValueOnce(new LatexError("The PDF could not be built"));
     const run = await revise(draft, [indexOf(draft, "words")]);
     expect(run.status).toBe("done");
     const fixed = db.select().from(drafts).all()[1];
     expect(fixed.folder).toBeNull();
-    expect(fixed.flags.at(-1)).toEqual({ check: "pdf", label: "The PDFs could not be built", evidence: "pdflatex could not build the PDF" });
+    expect(fixed.flags.at(-1)).toEqual({ check: "pdf", label: "The PDFs could not be built", evidence: "The PDF could not be built" });
   });
 });
 

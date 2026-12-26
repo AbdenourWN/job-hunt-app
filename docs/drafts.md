@@ -67,7 +67,6 @@ your CV never shows belongs in `cv.json`, so that every draft gets it. A longer 
 page: the app then cuts a line and the new draft says which. A form you already filled keeps the old draft's words
 and files until you fill it again. Fixes aren't offered on an older draft, or once a job is sent or dropped.
 
-The PDFs and their LaTeX are in `data/drafts/<job>-<company>-<title>/`. Building them needs MiKTeX's
-`pdflatex` and `pdftoppm` (TeX Live on Linux) and `pdftotext` (from Git for Windows, or poppler) on the
-PATH: the setup guide has the steps for each system, and so does [Setup](setup.md#pdf-tools). A new draft of the same job gets a new
+The PDFs and their LaTeX are in `data/drafts/<job>-<company>-<title>/`. They are made by
+[Tectonic](https://tectonic-typesetting.github.io), one program file in `tools/`: see [Setup](setup.md#pdf-maker). A new draft of the same job gets a new
 folder; nothing is written over.

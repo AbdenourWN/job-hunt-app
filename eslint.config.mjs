@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".next-desktop/**",
+    "desktop/node_modules/**",
+    "desktop/out/**",
+    "desktop/dist/**", "desktop/dist-test/**",
+    // Your data: the apply browser's profile holds extensions with their own scripts.
+    "data/**",
   ]),
 ]);
 

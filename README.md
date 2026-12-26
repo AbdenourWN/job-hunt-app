@@ -8,10 +8,28 @@ of the answers. You read everything first: it never submits a form or sends an e
 
 *The pictures here show an invented person and invented companies.*
 
-## Start
+## Download
 
-You need [Node.js](https://nodejs.org) 22 or newer, [Git](https://git-scm.com), and one AI: Claude Code, Codex,
-Claude or OpenAI by API key, OpenRouter, Gemini, or a model on your own computer (Ollama, LM Studio).
+Get the newest version from the **[download page](https://github.com/AbdenourWN/job-hunt-app/releases/latest)**.
+
+| Your computer | File | How |
+|---|---|---|
+| Windows 10 or 11 | `Job-Hunt-Setup-….exe` | Open it. Windows may say it "protected your PC", because the app isn't signed yet: choose **More info**, then **Run anyway** |
+| Linux, any | `Job-Hunt-….AppImage` | Allow it to run (`chmod +x Job-Hunt-*.AppImage`), then open it |
+| Ubuntu or Debian | `Job-Hunt-….deb` | `sudo apt install ./Job-Hunt-*.deb` |
+
+They are for 64-bit Intel and AMD computers. The other files on that page are for the app's own updates.
+
+You also need one AI: Claude or OpenAI by API key, Claude Code, Codex, OpenRouter, Gemini, or a model on your own
+computer (Ollama, LM Studio). The setup guide helps you connect it, then asks for your resume, the jobs you want and where.
+
+The app looks for a new version once a day and asks before it downloads one. The `.deb` can't update itself: it opens the
+download page instead.
+
+## Or run it from the code
+
+It then opens in your browser. You need [Node.js](https://nodejs.org) 22 or newer, [Git](https://git-scm.com) and an AI
+from the list above.
 
 ```bash
 git clone https://github.com/AbdenourWN/job-hunt-app.git
@@ -20,8 +38,7 @@ cd job-hunt-app
 ```
 
 On Windows, double-click `start.cmd` instead, or run `./start.sh` in Git Bash. The first start installs and builds the
-app, which takes a few minutes, then opens a setup guide in your browser. Import your resume there, say what jobs you
-want and where, and you're ready. Ctrl+C stops the app.
+app, which takes a few minutes, then opens the setup guide. Ctrl+C stops the app.
 
 ## What it does
 
@@ -53,7 +70,7 @@ closed.
 
 | Page | What's in it |
 |---|---|
-| [Setup](docs/setup.md) | Start options, the setup steps, choosing an AI, PDF tools |
+| [Setup](docs/setup.md) | Start options, the setup steps, choosing an AI, PDF maker |
 | [Using the app](docs/using.md) | Every screen, what you want, places, notifications |
 | [Drafts](docs/drafts.md) | How CVs and letters are written, checked and fixed |
 | [Filling application forms](docs/forms.md) | What it fills, and what it leaves to you |

@@ -37,6 +37,9 @@ export function took(ms: number): string {
 }
 
 /** Each kind of run, as the screens name it. */
-export const RUN_NAMES: Record<string, string> = { collect: "Collecting jobs", check: "Free checks", fit: "Fit check", freshness: "Freshness check", draft: "Drafting", add: "Adding your job", fill: "Filling a form", mail: "Checking Gmail", fix: "Suggesting fixes", revise: "Applying fixes", contact: "Finding a contact", "email-find": "Opening Mailmeteor", "email-read": "Reading Mailmeteor", message: "Writing messages", companies: "Finding companies", register: "Reading a sponsor register", research: "Researching companies", opinions: "What people say", people: "Finding people at companies", "company-message": "Writing messages", resume: "Reading your resume" };
+export const RUN_NAMES: Record<string, string> = { collect: "Collecting jobs", check: "Free checks", fit: "Fit check", freshness: "Freshness check", draft: "Drafting", add: "Adding your job", fill: "Filling a form", mail: "Checking Gmail", fix: "Suggesting fixes", revise: "Applying fixes", contact: "Finding a contact", "email-find": "Opening Mailmeteor", "email-read": "Reading Mailmeteor", message: "Writing messages", companies: "Finding companies", register: "Reading a sponsor register", research: "Researching companies", opinions: "What people say", people: "Finding people at companies", "company-message": "Writing messages", resume: "Reading your resume", backup: "Backing up your data" };
+
+/** A size on the disk: "43 MB". */
+export const megabytes = (bytes: number) => (bytes < 1_000_000 ? "under 1 MB" : bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toFixed(1)} GB`);
 
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;

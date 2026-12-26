@@ -8,6 +8,7 @@ from it. But some features send your data to other services, the AI above all. T
 | Where | What |
 |---|---|
 | `private/` | Your profile, your CV, your detailed resume, older versions of each, and your Google client file if you use Gmail |
+| `Job Hunt App Backup Data`, in your Documents | The newest 7 backups: the database (with your API keys and email app password), your profile and CV, and the drafts' files. Settings → Your data changes the folder or switches them off |
 | `data/` | The database, the CV and letter files, and the apply browser's profile |
 
 The database holds the jobs, your drafts, your saved answers, the text of any resume you imported, the people you found,
@@ -38,6 +39,7 @@ or public folder. Git ignores both.
 | Filling a form | The site with the form | What gets typed into it, CV and letter included. Some sites keep a form before you submit it |
 | Sending an email | Your mail provider | The email and its attachment |
 | Looking up visa sponsors | The Dutch and UK governments' sites | A download of the public list. Nothing about you |
+| Looking for a new version (desktop version, once a day; Settings → Updates switches it off) | GitHub | A request for the newest version's details, and its download if you say yes. Nothing about you |
 | Installing and building | npm, Google Fonts | Downloads. Nothing about you |
 
 These services see your internet address, as any website does. `./start.sh` switches off the usage statistics that
@@ -64,7 +66,8 @@ for it.
 
 ## Deleting everything
 
-1. Stop the app and delete `data/` and `private/`.
+1. Stop the app and delete `data/` and `private/` (Settings → Your data shows where they are), and your backups folder.
+   The desktop version keeps them in `%APPDATA%\Job Hunt` (`~/.config/Job Hunt` on Linux): uninstalling leaves them there.
 2. If you connected Gmail, remove the app at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 3. Delete the email app password at your mail provider, and any AI keys you made for this app.
 

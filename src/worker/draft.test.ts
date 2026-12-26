@@ -43,7 +43,7 @@ const fakeClaude = (reply: DraftAnswer | TailoredAnswer = answer()) =>
     durationMs: 30_000,
   }));
 
-/** A fake pdflatex: one page, unless the CV shows more than `cvLines` lines. */
+/** A fake PDF maker: one page, unless the CV shows more than `cvLines` lines. */
 const fakeCompile = (cvLines = 99) =>
   vi.fn<Compile>(async (source) => {
     const items = (source.match(/\\item /g) ?? []).length;
@@ -240,12 +240,12 @@ describe("the draft run", () => {
   it("keeps the draft without PDFs when LaTeX fails, and never writes over an earlier draft's folder", async () => {
     addScoredJobs(80);
     const failing = vi.fn<Compile>(async () => {
-      throw new LatexError("pdflatex could not build the PDF: ! Undefined control sequence.");
+      throw new LatexError("The PDF could not be built: ! Undefined control sequence.");
     });
     expect((await draftRun({ runner: fakeClaude(), compile: failing })).summary).toBe("1 drafted (1 flag to look at). 1 without PDFs: LaTeX failed, see the draft's flags");
     const [first] = db.select().from(drafts).all();
     expect(first).toMatchObject({ folder: null });
-    expect(first.flags[0]).toEqual({ check: "pdf", label: "The PDFs could not be built", evidence: "pdflatex could not build the PDF: ! Undefined control sequence." });
+    expect(first.flags[0]).toEqual({ check: "pdf", label: "The PDFs could not be built", evidence: "The PDF could not be built: ! Undefined control sequence." });
 
     await draftRun({ runner: fakeClaude(), compile: fakeCompile() }, { jobIds: [1] });
     await draftRun({ runner: fakeClaude(), compile: fakeCompile() }, { jobIds: [1] });

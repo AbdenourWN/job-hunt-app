@@ -178,6 +178,11 @@
       var(--background);
     background-attachment: fixed;
   }
+  /* A stack is never wider than what holds it: without this, one long title kept on one line widens every card around it.
+     Any grid-cols-* class still wins over it. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
