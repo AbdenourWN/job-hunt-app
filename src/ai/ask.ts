@@ -1,6 +1,6 @@
 /**
  * askAI: the only way the app asks an AI anything. One question, an answer in an exact shape, checked against it.
- * Which AI answers depends on the task (Settings, AI): Claude Code, Codex, or an AI you added: Claude by API key, or
+ * Which AI answers depends on the task (Settings, AI): Claude Code, Codex, Antigravity, or an AI you added: Claude by API key, or
  * one that speaks the OpenAI chat format (OpenAI, OpenRouter, Ollama, LM Studio…). Every request is recorded in
  * claude_calls with the AI that answered, and none is sent once today's cap is reached. Claude Code is never asked
  * twice (it already retries by itself), nor is a web search (it costs the most). Another AI whose answer has the wrong
@@ -15,6 +15,7 @@ import { claudeCalls } from "@/db/schema";
 import { getSetting, type AiTask, type ApiProvider } from "@/db/settings";
 import { MustWait } from "@/lib/must-wait";
 import { askClaudeApi } from "./anthropic";
+import { askAntigravity } from "./antigravity";
 import { askCodex } from "./codex";
 import { askOpenAi, type Fetcher } from "./openai";
 import type { Effort } from "./models";
@@ -46,10 +47,15 @@ export interface Ask<S extends z.ZodType> {
 }
 
 /** The AI that answers a task. */
-export type ChosenAi = { kind: "claude"; id: "claude"; name: "Claude" } | { kind: "codex"; id: "codex"; name: "Codex" } | { kind: "api"; id: string; name: string; provider: ApiProvider };
+export type ChosenAi =
+  | { kind: "claude"; id: "claude"; name: "Claude" }
+  | { kind: "codex"; id: "codex"; name: "Codex" }
+  | { kind: "antigravity"; id: "antigravity"; name: "Antigravity" }
+  | { kind: "api"; id: string; name: string; provider: ApiProvider };
 
 export const CLAUDE: ChosenAi = { kind: "claude", id: "claude", name: "Claude" };
 export const CODEX: ChosenAi = { kind: "codex", id: "codex", name: "Codex" };
+export const ANTIGRAVITY: ChosenAi = { kind: "antigravity", id: "antigravity", name: "Antigravity" };
 
 /** Whether this AI can search the web here: Claude Code, or Claude by API key. */
 export const searchesWeb = (ai: ChosenAi) => ai.kind === "claude" || (ai.kind === "api" && isClaudeApi(ai.provider));
@@ -58,6 +64,7 @@ export const searchesWeb = (ai: ChosenAi) => ai.kind === "claude" || (ai.kind ==
 export function aiById(db: AppDb, id: string): ChosenAi | null {
   if (id === "claude") return CLAUDE;
   if (id === "codex") return CODEX;
+  if (id === "antigravity") return ANTIGRAVITY;
   const provider = getSetting(db, "aiProviders").find((p) => p.id === id);
   return provider ? { kind: "api", id, name: provider.name, provider } : null;
 }
@@ -74,6 +81,7 @@ export function aiFor(db: AppDb, task: AiTask): ChosenAi {
 export interface AiRunners {
   claude?: ClaudeRunner;
   codex?: ClaudeRunner;
+  antigravity?: ClaudeRunner;
   fetcher?: Fetcher;
 }
 
@@ -100,6 +108,7 @@ export async function askAI<S extends z.ZodType>(db: AppDb, ask: Ask<S>, runner:
     const request: AdapterAsk = { system: ask.system, prompt: ask.prompt, jsonSchema, model: ask.model, effort: ask.effort, webSearch: ask.webSearch, fix };
     if (ai.kind === "claude") return askClaudeCli(request, others.claude ?? runner);
     if (ai.kind === "codex") return askCodex(request, others.codex);
+    if (ai.kind === "antigravity") return askAntigravity(request, others.antigravity);
     return (isClaudeApi(ai.provider) ? askClaudeApi : askOpenAi)(ai.provider, request, others.fetcher);
   };
 

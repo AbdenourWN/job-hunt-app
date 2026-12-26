@@ -1,16 +1,20 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { ClaudeRunner } from "@/claude/cli";
+import { runnerFor, type ClaudeRunner } from "@/claude/cli";
 import { jsonSchemaOf } from "@/claude/ask";
 import { applyMigrations, openDb, type AppDb } from "@/db/client";
 import { claudeCalls } from "@/db/schema";
 import { setSetting } from "@/db/settings";
 import { MustWait } from "@/lib/must-wait";
 import { aiFor, askAI } from "./ask";
-import { codexArgs, codexPrompt, codexUsage } from "./codex";
+import { agyArgs, agyBin, AGY_SETTINGS, agyUsage, antigravityModels, listAntigravityModels } from "./antigravity";
+import { codexArgs, codexUsage } from "./codex";
 import { chatBody, listModels, type Fetcher } from "./openai";
 import { dropAddedNulls, strictSchema } from "./strict";
+import { wholePrompt } from "./types";
 
 let db: AppDb;
 const Score = z.object({ score: z.number().int().min(0).max(100), reason: z.string(), note: z.string().optional() });
@@ -191,8 +195,111 @@ describe("Codex", () => {
   it("builds its arguments and reads its tokens", () => {
     expect(codexArgs({ model: "" }, "s.json", "a.json")).not.toContain("-m");
     expect(codexArgs({ model: "" }, "s.json", "a.json").join(" ")).toContain("--sandbox read-only -c features.shell_tool=false");
-    expect(codexPrompt({ system: "S", prompt: "P", jsonSchema: {}, model: "m", fix: { said: "{}", why: "bad" } })).toMatch(/Your first answer:\n\{\}\n\nYour answer did not match/);
+    expect(wholePrompt({ system: "S", prompt: "P", jsonSchema: {}, model: "m", fix: { said: "{}", why: "bad" } })).toMatch(/Your first answer:\n\{\}\n\nYour answer did not match/);
     expect(codexUsage("noise\n" + JSON.stringify({ type: "turn.completed", usage: { input_tokens: 10, output_tokens: 2 } }), "m")).toMatchObject({ inputTokens: 10, outputTokens: 2 });
+  });
+});
+
+describe("Antigravity", () => {
+  beforeEach(() => setSetting(db, "taskProviders", { fit: "antigravity" }));
+
+  const usage = { input_tokens: 10522, output_tokens: 354, thinking_tokens: 329, cache_read_tokens: 8112, total_tokens: 10876 };
+  const answered = (more: Record<string, unknown>) => ({ event: "result", result: { conversation_id: "c", status: "SUCCESS", response: "", duration_seconds: 2, num_turns: 1, usage, ...more } });
+  /** An agy whose last event is this one, or that printed only these words. */
+  const fakeAgy = (last: Record<string, unknown> | string) =>
+    vi.fn<ClaudeRunner>(async () => (typeof last === "string" ? { json: null, output: last, code: 1, durationMs: 900 } : { json: last, output: JSON.stringify(last), code: 0, durationMs: 900 }));
+
+  it("gets our instructions first on stdin, the shape in a file, an empty folder, and a no to every tool", async () => {
+    const seen: Record<string, unknown> = {};
+    const antigravity = fakeAgy("");
+    antigravity.mockImplementationOnce(async (args, input, cwd) => {
+      const file = (flag: string) => JSON.parse(readFileSync(args[args.indexOf(flag) + 1], "utf8")) as unknown;
+      Object.assign(seen, { schema: file("--json-schema"), settings: file("--settings"), input, folder: cwd && existsSync(cwd) ? readdirSync(cwd) : [], dir: path.dirname(cwd!) });
+      return { json: answered({ structured_output: { score: 64, reason: "Close" } }), output: "", code: 0, durationMs: 900 };
+    });
+    expect(await askAI(db, question, undefined, { antigravity })).toEqual({ score: 64, reason: "Close" });
+    expect(String(seen.input)).toMatch(/^[^\n]+\n$/);
+    expect(JSON.parse(String(seen.input))).toEqual({ event: "user", message: { content: "Instructions:\nYou score fit.\n\nQuestion:\nJob: … Candidate: …" } });
+    expect(seen.schema).toMatchObject({ type: "object", required: ["score", "reason"] });
+    expect(seen.settings).toEqual(AGY_SETTINGS);
+    expect(seen.folder).toEqual([]);
+    expect(existsSync(String(seen.dir))).toBe(false);
+    expect(db.select().from(claudeCalls).get()).toMatchObject({ provider: "antigravity", model: "test-model", inputTokens: 2410, cacheReadTokens: 8112, outputTokens: 354, costUsd: 0, ok: true });
+  });
+
+  it("denies every kind of action its documentation lists, and never skips its permissions", () => {
+    expect(AGY_SETTINGS.permissions.deny.map((rule) => rule.replace("(*)", ""))).toEqual(["read_file", "write_file", "read_url", "execute_url", "download_url", "command", "unsandboxed", "mcp"]);
+    expect(agyArgs({ model: "gemini-helium-high" }, "s.json", "t.json").join(" ")).toBe("--input-format stream-json --output-format stream-json --json-schema s.json --settings t.json --disable-slash-commands --model gemini-helium-high");
+    expect(agyArgs({ model: "" }, "s.json", "t.json")).not.toContain("--model");
+  });
+
+  it("reads the answer from the text when there is no structured one, and asks once more when its shape is wrong", async () => {
+    const antigravity = fakeAgy(answered({ response: '{"score": 80, "reason": "Fixed"}\n' }));
+    antigravity.mockResolvedValueOnce({ json: answered({ response: "I think it fits." }), output: "", code: 0, durationMs: 900 });
+    expect(await askAI(db, question, undefined, { antigravity })).toEqual({ score: 80, reason: "Fixed" });
+    expect(JSON.parse(antigravity.mock.calls[1][1]).message.content).toMatch(/Your first answer:\nI think it fits\.\n\nYour answer did not match/);
+  });
+
+  it("waits on a usage limit, and says what to do when you aren't signed in, it hangs or it isn't there", async () => {
+    const says = (last: Record<string, unknown> | string) => askAI(db, question, undefined, { antigravity: fakeAgy(last) });
+    await expect(says(answered({ status: "ERROR", error: "RESOURCE_EXHAUSTED: quota reached" }))).rejects.toBeInstanceOf(MustWait);
+    await expect(says("error: authentication required")).rejects.toThrow("Antigravity could not answer: you aren't signed in: run agy login in a terminal");
+    await expect(says('{"event":"init","init":{}}\nAntigravity did not answer within 5 minutes.')).rejects.toThrow(/did not answer within 5 minutes\..*run agy update/);
+    await expect(says("spawn agy.exe ENOENT")).rejects.toThrow("its program, agy, isn't on this computer");
+    await expect(says(answered({ status: "ERROR", error: "invalid model selection" }))).rejects.toThrow("Antigravity could not answer: invalid model selection");
+    await expect(says('{"event":"init","init":{}}')).rejects.toThrow("agy stopped with code 1 and gave no answer");
+  });
+
+  it("works with a real program that speaks its documented format", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "job-hunt-fake-agy-"));
+    const script = path.join(dir, "agy.mjs");
+    // As the docs show it: an init event, steps, and a result once stdin is closed.
+    writeFileSync(
+      script,
+      `let input = "";
+      for await (const chunk of process.stdin) input += chunk;
+      const say = (e) => process.stdout.write(JSON.stringify(e) + "\\n");
+      const { event, message } = JSON.parse(input);
+      say({ event: "init", init: { cwd: process.cwd(), tools: ["run_command"], permission_mode: "strict" } });
+      say({ event: "step_update", step_update: { state: "DONE", step_type: "agent_response", text_delta: "é".repeat(5000) } });
+      const structured_output = { score: event === "user" ? message.content.length : 0, reason: "é" };
+      say({ event: "result", result: { status: "SUCCESS", response: JSON.stringify(structured_output), structured_output, usage: { input_tokens: 9, output_tokens: 1 } } });
+      process.stderr.write("a tool was denied\\n");`,
+      "utf8",
+    );
+    try {
+      const run = runnerFor(process.execPath, "Antigravity");
+      expect(await askAI(db, question, undefined, { antigravity: (args, prompt, cwd) => run([script, ...args], prompt, cwd) })).toEqual({ score: wholePrompt({ ...question, jsonSchema: {} }).length, reason: "é" });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("lists the models your account gets", async () => {
+    const out = "gemini-4-neon-xhigh           Gemini Neon (XHigh)\ngemini-3.8-flash-high         Gemini 3.8 Flash (High)\nAnything else it says\n";
+    expect((await listAntigravityModels(async () => ({ code: 0, out }))).map((m) => [m.id, m.name])).toEqual([["gemini-4-neon-xhigh", "Gemini Neon (XHigh)"], ["gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"]]);
+    await expect(listAntigravityModels(async () => ({ code: 1, out: "error: authentication required" }))).rejects.toThrow("run agy login");
+    await expect(listAntigravityModels(async () => ({ code: null, out: "" }))).rejects.toThrow("agy did not list its models");
+  });
+
+  it("asks for that list once for all of Settings, and again after it failed", async () => {
+    const run = vi.fn(async () => ({ code: 0, out: "gemini-helium-high  Gemini Helium (High)" })).mockResolvedValueOnce({ code: 1, out: "error: authentication required" });
+    await expect(antigravityModels(run, 0)).rejects.toThrow();
+    await Promise.all([antigravityModels(run, 1000), antigravityModels(run, 2000), antigravityModels(run, 200_000)]);
+    expect(run).toHaveBeenCalledTimes(2);
+    await antigravityModels(run, 400_000);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("is found where its installer puts it, before the PATH knows", () => {
+    expect(agyBin("win32", () => true)).toMatch(/\\agy\\bin\\agy\.exe$/);
+    expect(agyBin("win32", () => false)).toBe("agy.exe");
+    expect(agyBin("linux", () => false)).toBe("agy");
+  });
+
+  it("counts cached tokens once", () => {
+    expect(agyUsage(usage, "")).toMatchObject({ model: "antigravity", inputTokens: 2410, cacheReadTokens: 8112, outputTokens: 354, costUsd: 0 });
+    expect(agyUsage(undefined, "m")).toMatchObject({ model: "m", inputTokens: 0, outputTokens: 0 });
   });
 });
 

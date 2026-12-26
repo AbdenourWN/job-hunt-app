@@ -17,6 +17,9 @@ export type Seniority = (typeof SENIORITIES)[number];
 
 export const FREEHIRE_REGIONS = ["global", "north_america", "latam", "eu", "uk", "mena", "africa", "apac", "cis", "none"] as const;
 
+/** The same levels in a word each, for buttons and one-line summaries. */
+export const LEVEL_NAMES: Record<Seniority, string> = { intern: "Intern", junior: "Junior", middle: "Mid-level", senior: "Senior", lead: "Lead", staff: "Staff", principal: "Principal", c_level: "Executive" };
+
 export const SENIORITY_LABELS: Record<Seniority, string> = {
   intern: "Internship",
   junior: "Entry level / junior",

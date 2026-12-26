@@ -2,6 +2,22 @@
 
 The app shows a version's notes before it downloads it. Write them for the people who use it.
 
+## 0.10.0
+
+A new setup, a guided tour, and importing a resume in one press.
+
+- Setup is five short steps: your AI, your resume, about you, the jobs you want, ready.
+- One button at the bottom saves the whole step. If something is missing, it tells you what and takes you there.
+- Then a short tour shows what each page does, with examples. You can set up the browser for forms, email and automatic
+  work on the way, or finish later. "Replay the tour" in Settings shows it again.
+- Drop your resume in and check what the AI found. Your profile and CV are saved together, with nothing to save by hand.
+- Importing a resume in Settings works the same way, and asks you to choose only where it differs from what you have.
+- Email, the apply browser and the automatic tasks each have their own page under Setup, for when you want them.
+- You can use Gemini with your Google account, through Google's Antigravity program. It's new, and not tested with a real
+  account yet: tell us if it fails.
+- Fixed: "Disconnect" for Gmail, removing your app password, and choosing the model's own effort now work.
+- Fixed: Settings says "Saved" when you save an AI's row, one of your answers, or the backups.
+
 ## 0.9.0
 
 A new installer and uninstaller for Windows.

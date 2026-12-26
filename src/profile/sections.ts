@@ -31,6 +31,22 @@ export function hintFor(title: string): string | undefined {
   return SUGGESTED_SECTIONS.find((s) => t.startsWith(s.title.toLowerCase()) || s.title.toLowerCase().startsWith(t))?.hint;
 }
 
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A section's lines, without their bullets. Empty when the profile hasn't got it. */
+export function sectionLines(doc: ProfileDoc, title: string): string[] {
+  const body = doc.sections.find((s) => sameTitle(s.title, title))?.body ?? "";
+  return body.split("\n").map((l) => l.replace(/^\s*[-*•]\s+/, "").trim()).filter(Boolean);
+}
+
+/** The profile with this section holding these lines, as a list. No lines: the section goes. */
+export function withSectionLines(doc: ProfileDoc, title: string, lines: string[]): ProfileDoc {
+  const body = lines.map((l) => `- ${l}`).join("\n");
+  const has = doc.sections.some((s) => sameTitle(s.title, title));
+  if (!lines.length) return { ...doc, sections: doc.sections.filter((s) => !sameTitle(s.title, title)) };
+  return { ...doc, sections: has ? doc.sections.map((s) => (sameTitle(s.title, title) ? { ...s, body } : s)) : [...doc.sections, { title, body }] };
+}
+
 /** Splits the markdown into the intro and its "## " sections. Text before any heading counts as the intro. */
 export function parseProfile(markdown: string): ProfileDoc {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");

@@ -35,6 +35,13 @@ const CITIES: Record<string, string> = {
   doha: "qa", vancouver: "ca",
 };
 
+// The other spellings of a city already in the list.
+const SPELLINGS = new Set(["munchen", "lisboa", "wien", "warszawa", "praha", "milano"]);
+/** Cities to suggest while you type a place: any other city can be typed with its country. */
+export const KNOWN_CITIES = Object.entries(CITIES)
+  .filter(([name]) => !SPELLINGS.has(name))
+  .map(([name, country]) => ({ name: name.replace(/\b\w/g, (c) => c.toUpperCase()), country }));
+
 const BY_NAME = new Map(Object.entries(NAMES).flatMap(([code, names]) => names.map((n) => [n, code] as const)));
 
 /** Every word of every country and city name above: "abu", "dhabi", "united", "kingdom"… */
@@ -51,6 +58,9 @@ export const countryName = (code: string) => {
 const WITH_THE = new Set(["nl", "gb", "us", "ae", "ph"]);
 /** A country's name inside a sentence: "in the Netherlands", "in Spain". */
 export const countryInText = (code: string) => `${WITH_THE.has(code) ? "the " : ""}${countryName(code)}`;
+
+/** The country with this name, in any spelling the app knows: "Nederland" → "nl". */
+export const countryCode = (name: string): string | undefined => BY_NAME.get(normalize(name));
 
 /** The country codes a location names, most specific part last: "Amsterdam, North Holland, Netherlands" → ["nl"]. */
 export function countriesIn(location: string | null): string[] {

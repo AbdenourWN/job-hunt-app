@@ -37,7 +37,7 @@ people say about a company) need Claude itself.
 - **Activity** (`/activity`): today's Claude usage against the cap, the cost per day by purpose (chart or
   table), each run with what it did, and each Claude request with its tokens, time and cost.
 - **Notifications** (`/notifications`): what's new, each with where to act on it, and desktop pop-ups. See [Notifications](#notifications).
-- **Settings** (`/settings`): Automatic (a switch for each task the app may start by itself), AI (Claude Code, Codex,
+- **Settings** (`/settings`): Automatic (a switch for each task the app may start by itself), AI (Claude Code, Codex, Antigravity,
   or an AI you add such as Claude or OpenAI by API key, OpenRouter, Gemini, Ollama or LM Studio; which one answers each kind of request, with a
   Test button; the daily cap), Search
   (your **location lists** and focus countries, the days, the LinkedIn pages, the sites to skip, and [What you want](#what-you-want)), your saved answers (edit, add, remove), and Profile: an editor
@@ -46,8 +46,10 @@ people say about a company) need Claude itself.
   save is checked first, and the old file is kept in `private/history/`. Under your jobs it says when a date has no
   month or the dates are written in several ways, since tracking systems count your experience from them. The files stay in `private/`. **Import from
   a resume** reads a PDF, Word (.docx), .tex or text file on this computer (or pasted text); one AI request turns it
-  into a draft that uses only what the resume says, with a list of what it doesn't say. You then keep, replace or add
-  to each part of your CV or your detailed resume, and save in the editors.
+  into a draft that uses only what the resume says, with a list of what it doesn't say. Where
+  it differs from what you have, you pick: yours, the resume's, or yours with what's new. One button then saves your
+  profile and your CV (or your detailed resume) together.
+  **Replay the tour**, at the top, shows what each page does again, with examples.
 - Every list that grows has pages: 25 rows a page unless you pick 10, 50 or 100, remembered for each list. The
   page, the rows per page and the open tab are in the address, so reloading and Back keep them.
 - Every list has filters and starts newest first (jobs by when the app found them). A click on a table's header

@@ -190,6 +190,10 @@
   html {
     @apply font-sans;
   }
+  /* A field you tab to never hides behind the bar with the save button. */
+  html:has([data-setup-bar]) {
+    scroll-padding-bottom: 7rem;
+  }
   h1,
   h2,
   h3 {

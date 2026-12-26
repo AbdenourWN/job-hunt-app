@@ -38,16 +38,16 @@ const files = () => {
 
 describe("setup", () => {
   it("starts empty on a new install, and the required steps are all missing", async () => {
-    expect(setupState(db)).toEqual({ seen: [], confirmed: {}, aiTestedAt: null, finishedAt: null });
+    expect(setupState(db)).toEqual({ confirmed: {}, aiTestedAt: null, finishedAt: null });
     const checks = await checkSetup(db);
-    expect(canFinish(checks)).toEqual(["welcome", "ai", "profile", "places", "search"]);
+    expect(canFinish(checks)).toEqual(["ai", "profile", "places", "search"]);
     expect(checks.search.detail).toBe("There's nothing to search for yet.");
     expect(checks.browser.ok).toBe(false);
   });
 
-  it("can finish once the welcome is seen, an AI answered, the files pass and searches and places are confirmed", async () => {
+  it("can finish once an AI answered, the files pass and searches and places are confirmed", async () => {
     files();
-    saveSetup(db, (s) => ({ ...s, seen: ["welcome"], aiTestedAt: "2026-12-24T10:00:00Z", confirmed: { search: "x", places: "x" } }));
+    saveSetup(db, (s) => ({ ...s, aiTestedAt: "2026-12-24T10:00:00Z", confirmed: { search: "x", places: "x" } }));
     expect((await checkSetup(db)).search.ok).toBe(false);
     setSetting(db, "jobPrefs", { ...testCandidate, field: "nursing", titles: ["Nurse"] });
     setSetting(db, "searches", { ...getSetting(db, "searches"), freehire: [{ name: "nurse", params: { q: "title:nurse" } }] });

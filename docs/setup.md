@@ -58,24 +58,38 @@ the browser version, close the app, rename the `data` and `private` folders, and
 
 ## Set it up
 
-The first start opens the setup guide (`/setup`). The other pages stay locked until its required steps work:
+The first start opens the setup guide (`/setup`): five steps, each saved by the one button at the bottom. If something is
+missing, it says what and takes you there. The other pages stay locked until you finish:
 
-| Step | | What it does |
-|---|---|---|
-| Welcome | required | How the app works |
-| Your AI | required | Claude Code, Codex, or an AI you add; it must answer a test |
-| You | required | Your profile and CV: import your resume, or fill them in |
-| Where | required | Countries, cities, remote |
-| What you want | required | Your field, job titles, level, languages and visa needs; the AI can suggest them from your resume |
-| Apply browser | optional | Filling forms, and finding email addresses |
-| Email | optional | Reading replies in Gmail, and sending emails |
-| PDF maker | optional | The CV and cover letter files (Tectonic) |
-| Automatic | optional | What the app may start by itself |
+| Step | What it does |
+|---|---|
+| 1. Your AI | Claude Code, Codex, Gemini through Antigravity, an API key, or a model on your computer. It must answer a test |
+| 2. Your resume | Drop the file in: the AI fills your profile and CV, you check them, and both are saved together. Or write them there |
+| 3. About you | The country you live in, visa needs, languages, and what makes a job a no |
+| 4. Jobs you want | Job titles, field, level and places. The AI can suggest the titles from your resume |
+| 5. Ready | What you set up, and the button that opens the app |
 
-Each optional step has a guide for what you do outside the app, and says what stays closed if you skip it. The app
+**The tour.** The first time the app opens, a tour of nine stops shows what each page does. Each stop lights up one part of
+an example page and explains it. The jobs, companies and drafts in it are invented, marked "Example", and never saved with
+yours. Three stops can set something up on the spot: the browser that fills forms, email, and what the app may do by itself.
+**Finish later** leaves any of them for another day. The tour can't be skipped, but if you close the app it goes on where you
+stopped. It ends with what is set up and what is left, and **Find my first jobs** starts the first collect. **Replay the
+tour** in Settings shows it again, and a replay can be closed at any stop. If you finished setup before the tour existed, it
+never starts by itself.
+
+After that, **Setup** in the menu lists these parts, to change any of them, and the ones you can add when you want:
+
+| Part | What it opens |
+|---|---|
+| Apply browser | Filling forms, and finding email addresses |
+| Email | Reading replies in Gmail, and sending emails |
+| Automatic | What the app may start by itself |
+| PDF maker | The CV and cover letter files (Tectonic). Listed only when it's missing |
+
+Each of these has a guide for what you do outside the app, and says what stays closed without it. The app
 checks what really works rather than what you ticked. Where something is missing, the feature's button turns into a
-lock that names the step and opens it, and work that needs it doesn't start, automatic tasks included. **Setup** in the
-menu shows how many features are closed and brings you back to the guide at any time.
+lock that names the step and opens it, and work that needs it doesn't start, automatic tasks included. The menu
+shows how many features are closed.
 
 ## Which AI, and how you sign in
 
@@ -85,6 +99,7 @@ Settings → AI holds the AIs you use. You can pick a different one for each kin
 |---|---|---|
 | Claude Code | The `claude` program on your computer, with your own login or an API key | Anthropic |
 | Codex | The `codex` program on your computer, with your own login or an API key | OpenAI |
+| Antigravity (Gemini) | The `agy` program on your computer, with your Google account | Google |
 | Claude API, OpenAI API | A key you paste in Settings, with no program to install | Anthropic or OpenAI, for each request |
 | OpenRouter, Gemini | A key you paste in Settings | That company |
 | Ollama, LM Studio | Nothing: the model runs on your computer | Nobody |
@@ -110,9 +125,21 @@ on top of the tokens, as of December 2026).
 To keep the `claude` program and pay by use, run `claude`, type `/login` and choose the Anthropic Console account. Or set
 `ANTHROPIC_API_KEY` before you start the app: Claude Code then uses the key even when you're also signed in to a plan.
 
+**Gemini with your Google account** goes through [Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli),
+Google's own program. Install it, run `agy login` in a terminal, then press **Look again** in Settings → AI. Its models are
+the ones your Google account offers. It can't do the two web searches (finding people, and what people say about a
+company): those need Claude. This part follows Google's documentation and hasn't been tested with a real Antigravity yet.
+If a request never ends, run `agy update`: versions before 1.6.2 can hang.
+
+Google's [answers about its terms](https://antigravity.google/docs/faq) allow the unmodified program to be started by
+another tool, which is how this app uses it: it starts your `agy`, and never sees, stores or passes on your login. They
+don't allow using that login in other software, or turning Antigravity into a plain gateway to its models, and Google may
+suspend your access to Antigravity for that. This app sends it single questions, and Google doesn't name this case. If you want
+the clear choice, add **Gemini** with an API key instead.
+
 The daily cap in Settings → AI limits what the app spends in a day, by the prices the AI reports. Claude's and OpenAI's own
 APIs report none, so the app works them out from the price lists of 25 December 2026: their sites show what you really
-paid. Gemini, Codex and local models have no price here, so the cap can't count them.
+paid. Gemini, Antigravity, Codex and local models have no price here, so the cap can't count them.
 
 ## PDF maker
 

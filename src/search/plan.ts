@@ -36,7 +36,7 @@ export const JobPrefs = z.object({
 export type JobPrefs = z.output<typeof JobPrefs>;
 
 /** What the AI helper gets of a form that isn't finished: anything may be empty. */
-export const PrefsDraft = z.object({ field: z.string().max(80), titles: z.array(z.string().max(60)).max(MAX_TITLES), levels: z.array(z.enum(SENIORITIES)) }).partial();
+export const PrefsDraft = z.object({ field: z.string().max(80), titles: z.array(z.string().max(60)).max(MAX_TITLES), levels: z.array(z.enum(SENIORITIES)), places: z.string().max(1000) }).partial();
 export type PrefsDraft = z.output<typeof PrefsDraft>;
 
 /** Words LinkedIn postings use for each level. Mid-level is rarely written, so it adds no words. */

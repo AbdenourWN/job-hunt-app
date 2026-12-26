@@ -20,9 +20,11 @@ export async function suggestSearchPlan(draft: z.input<typeof PrefsDraft>): Prom
     const answer = await suggestSearch(getDb(), { profile, cv }, PrefsDraft.parse(draft));
     return { answer };
   } catch (err) {
-    if (err instanceof ProfileError) return { error: "Your profile and CV come first: finish the You step." };
+    if (err instanceof ProfileError) return { error: "Your profile and CV come first: add your resume." };
     if (err instanceof MustWait) return { error: `${err.message}: try later.` };
-    return { error: err instanceof Error ? err.message : String(err) };
+    const message = err instanceof Error ? err.message : String(err);
+    // A small model sometimes answers in the wrong shape. What exactly was wrong with it helps nobody here.
+    return { error: message.includes("did not have the expected shape") ? "The AI's answer couldn't be used. Try again, or write them yourself." : message };
   }
 }
 

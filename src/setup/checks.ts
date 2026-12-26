@@ -1,17 +1,17 @@
 /**
- * What works on this computer, step by step, checked for real each time (not from boxes ticked): an AI answers,
+ * What works on this computer, part by part, checked for real each time (not from boxes ticked): an AI answers,
  * your profile and CV pass their checks, what to search and where are confirmed, a browser can fill forms, email is
  * connected, and PDFs can be made. From that, which features are open and what each still needs.
  */
 import { existsSync } from "node:fs";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { currentBrowser } from "@/apply/browser";
 import type { AppDb } from "@/db/client";
 import { claudeCalls } from "@/db/schema";
 import { activePlaces, getSetting } from "@/db/settings";
 import { canMakePdfs } from "@/draft/tectonic";
 import { loadCv, loadProfile, ProfileError } from "@/profile/load";
-import { REQUIRED_STEPS, SETUP_STEPS, setupState, type SetupStep } from "./state";
+import { REQUIRED_STEPS, setupState, type SetupStep } from "./state";
 
 export interface StepCheck {
   ok: boolean;
@@ -22,9 +22,10 @@ export type SetupChecks = Record<SetupStep, StepCheck>;
 
 function aiCheck(db: AppDb): StepCheck {
   const state = setupState(db);
-  if (state.aiTestedAt) return { ok: true, detail: "Your AI answered the test." };
+  // Testing an AI isn't choosing it: the first time, it counts once the step is saved. Setups from before that was written down count too.
+  if (state.confirmed.ai || (state.aiTestedAt && (state.finishedAt || !state.aiTestedFor))) return { ok: true, detail: "Your AI answered the test." };
   // An install in use before the wizard never pressed Test: a request that worked says as much, however long ago.
-  const worked = db.select({ id: claudeCalls.id }).from(claudeCalls).where(eq(claudeCalls.ok, true)).limit(1).get();
+  const worked = db.select({ id: claudeCalls.id }).from(claudeCalls).where(and(eq(claudeCalls.ok, true), ne(claudeCalls.purpose, "ai-test"))).limit(1).get();
   return worked ? { ok: true, detail: "Your AI has answered before." } : { ok: false, detail: "No AI has answered yet: pick one and press Test." };
 }
 
@@ -75,7 +76,6 @@ function emailCheck(db: AppDb): StepCheck {
 export async function checkSetup(db: AppDb): Promise<SetupChecks> {
   const state = setupState(db);
   return {
-    welcome: { ok: state.seen.includes("welcome"), detail: "How the app works." },
     ai: aiCheck(db),
     profile: profileCheck(),
     search: searchCheck(db),
@@ -87,9 +87,9 @@ export async function checkSetup(db: AppDb): Promise<SetupChecks> {
   };
 }
 
-/** Whether you can finish: the welcome seen and every required step working. The steps still missing, in order. */
+/** What still keeps the app closed, in order. Empty when you can finish. */
 export function canFinish(checks: SetupChecks): SetupStep[] {
-  return SETUP_STEPS.filter((s) => (s === "welcome" || REQUIRED_STEPS.includes(s)) && !checks[s].ok);
+  return REQUIRED_STEPS.filter((s) => !checks[s].ok);
 }
 
 /** The app's features and the steps each needs. A feature whose steps don't all work is closed, with why. */

@@ -16,6 +16,7 @@ export function applyPlan(db: AppDb, prefs: JobPrefs, keywords?: string) {
     linkedin: { ...searches.linkedin, keywords: keywords ?? searches.linkedin.keywords },
   });
   setSetting(db, "jobPrefs", prefs);
+  if (getSetting(db, "aboutDraft")) setSetting(db, "aboutDraft", null);
 }
 
 /** After your places change: rebuilds freehire's searches from your saved wants. Nothing when you have none (older installs keep theirs). */

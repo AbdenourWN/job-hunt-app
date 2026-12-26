@@ -7,6 +7,7 @@ import { saveSetup } from "@/setup/state";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { listClaudeModels } from "@/ai/anthropic";
+import { antigravityModels } from "@/ai/antigravity";
 import { askAI, aiById, searchesWeb } from "@/ai/ask";
 import { detectAis, type Detected } from "@/ai/detect";
 import { DEFAULT_CLAUDE_MODEL, EFFORTS, type ModelInfo } from "@/ai/models";
@@ -19,7 +20,7 @@ import { MustWait } from "@/lib/must-wait";
 const Effort = z.enum(EFFORTS).nullable();
 const Task = z.enum(AI_TASKS);
 
-/** What this computer has: Claude Code, Codex, Ollama, LM Studio. */
+/** What this computer has: Claude Code, Codex, Antigravity, Ollama, LM Studio. */
 export async function lookForAis(): Promise<Detected> {
   return detectAis();
 }
@@ -70,11 +71,12 @@ export async function removeApiProvider(id: string): Promise<AiTask[]> {
   return moved;
 }
 
-/** The models an added AI offers: also the free check that its address and key work. */
+/** The models an added AI offers, also the free check that its address and key work; or the ones your Antigravity account gets. */
 export async function modelsOf(id: string): Promise<{ models: ModelInfo[] } | { error: string }> {
   const ai = aiById(getDb(), z.string().parse(id));
-  if (ai?.kind !== "api") return { error: "No such AI" };
+  if (ai?.kind !== "api" && ai?.kind !== "antigravity") return { error: "No such AI" };
   try {
+    if (ai.kind === "antigravity") return { models: await antigravityModels() };
     return { models: await (isClaudeApi(ai.provider) ? listClaudeModels : listModels)(ai.provider) };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -95,8 +97,9 @@ export async function saveTaskAi(input: z.input<typeof TaskAi>) {
   const others = Object.fromEntries(Object.entries(getSetting(db, "taskProviders")).filter(([t]) => t !== v.task));
   setSetting(db, "taskProviders", ai.kind === "claude" ? others : { ...others, [v.task]: ai.id });
   setSetting(db, `${v.task}Model`, v.model);
-  // Codex effort isn't set (not in its exec docs, not tested); an API takes it only for models that name effort levels.
-  setSetting(db, `${v.task}Effort`, ai.kind === "codex" ? null : v.effort);
+  // Codex effort isn't set (not in its exec docs, not tested), and Antigravity's is part of the model's name; an API takes
+  // it only for models that name effort levels.
+  setSetting(db, `${v.task}Effort`, ai.kind === "codex" || ai.kind === "antigravity" ? null : v.effort);
   refresh();
 }
 
@@ -116,7 +119,7 @@ export async function testAi(input: z.input<typeof Test>): Promise<{ ok: boolean
       schema: z.object({ ok: z.boolean(), said: z.string() }),
       model: v.model,
     });
-    if (answer.ok) saveSetup(getDb(), (s) => ({ ...s, aiTestedAt: new Date().toISOString() }));
+    if (answer.ok) saveSetup(getDb(), (s) => ({ ...s, aiTestedAt: new Date().toISOString(), aiTestedFor: v }));
     return { ok: answer.ok, message: `Answered in ${((Date.now() - started) / 1000).toFixed(1)} s` };
   } catch (err) {
     return { ok: false, message: err instanceof MustWait ? `${err.message}: try later` : err instanceof Error ? err.message : String(err) };

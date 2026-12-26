@@ -40,27 +40,37 @@ function replace(file: string, text: string): boolean {
 
 export type SaveResult = { ok: true; changed: boolean } | { ok: false; issues: FieldIssue[] };
 
-/** Saves the profile text the AI reads. */
-export function saveProfileText(markdown: string): SaveResult {
+/** Saves the profile text the AI reads. `write` false only checks it. */
+export function saveProfileText(markdown: string, write = true): SaveResult {
   const text = markdown.replace(/\r\n/g, "\n").trim();
   const body = text.replace(/^#\s.*$/m, "").trim();
   if (!body) return { ok: false, issues: [{ path: "", message: "The profile is empty: the AI needs it to judge each job." }] };
   if (text.length > MAX_PROFILE_CHARS) return { ok: false, issues: [{ path: "", message: `The profile is too long (${text.length} characters, at most ${MAX_PROFILE_CHARS}): every fit check sends it.` }] };
-  return { ok: true, changed: replace("profile.md", `${text}\n`) };
+  return { ok: true, changed: write && replace("profile.md", `${text}\n`) };
 }
 
-/** Saves the CV after checking it against the CV shape; each problem comes back with its field. */
-export function saveCvData(input: unknown): SaveResult {
+/** Saves the CV after checking it against the CV shape; each problem comes back with its field. `write` false only checks it. */
+export function saveCvData(input: unknown, write = true): SaveResult {
   const parsed = Cv.safeParse(input);
   if (!parsed.success) return { ok: false, issues: issuesOf(parsed.error) };
-  return { ok: true, changed: replace("cv.json", `${JSON.stringify(parsed.data, null, 2)}\n`) };
+  return { ok: true, changed: write && replace("cv.json", `${JSON.stringify(parsed.data, null, 2)}\n`) };
+}
+
+/** Saves your profile and CV together: when one has a problem, neither is written. `write` false only checks them. */
+export function saveProfileAndCv(markdown: string, cv: unknown, write = true): SaveResult {
+  const profile = saveProfileText(markdown, false);
+  const data = saveCvData(cv, false);
+  const issues = [...(data.ok ? [] : data.issues), ...(profile.ok ? [] : profile.issues.map((i) => ({ ...i, path: "profile" })))];
+  if (issues.length) return { ok: false, issues };
+  const saved = [saveCvData(cv, write), saveProfileText(markdown, write)];
+  return { ok: true, changed: saved.some((s) => s.ok && s.changed) };
 }
 
 /** The most text a detailed resume can hold, about 12 pages: every tailored draft sends it whole. */
 export const MAX_DETAILED_CHARS = 40_000;
 
-/** Saves your detailed resume. Your name, headline and contact details come from your CV; every line is there to write from. */
-export function saveDetailedCv(input: unknown): SaveResult {
+/** Saves your detailed resume. Your name, headline and contact details come from your CV; every line is there to write from. `write` false only checks it. */
+export function saveDetailedCv(input: unknown, write = true): SaveResult {
   let header;
   try {
     header = headerOf(loadCv());
@@ -74,7 +84,7 @@ export function saveDetailedCv(input: unknown): SaveResult {
   if (!parsed.success) return { ok: false, issues: issuesOf(parsed.error) };
   const text = JSON.stringify(parsed.data, null, 2);
   if (text.length > MAX_DETAILED_CHARS) return { ok: false, issues: [{ path: "", message: `It is too long (${text.length} characters, at most ${MAX_DETAILED_CHARS}): every tailored draft sends it.` }] };
-  return { ok: true, changed: replace(DETAILED_FILE, `${text}\n`) };
+  return { ok: true, changed: write && replace(DETAILED_FILE, `${text}\n`) };
 }
 
 export function issuesOf(error: z.ZodError): FieldIssue[] {

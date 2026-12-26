@@ -30,7 +30,8 @@ With `npm run dev` running:
 | `src/worker/` | the worker loop and one file per stage |
 | `src/sources/` | one file per job site, and `web.ts` for a link you paste |
 | `src/ai/`, `src/claude/` | the only places that talk to an AI: the providers, and Claude Code |
-| `src/setup/` | the setup guide's steps, what works, and what is closed |
+| `src/setup/` | the five setup steps and how each is saved, what works, what is closed, and where the tour is |
+| `src/components/tour/` | the tour: its stops and their words, the example pages, the spotlight, and the set-up dialogs |
 | `src/search/`, `src/candidate/` | "What you want", the searches written from it, and the words prompts and checks use |
 | `src/checks/`, `src/fit/`, `src/draft/` | the free checks, the fit check, and drafting (the CV, the letter, their checks) |
 | `src/apply/` | the apply browser and filling forms |
@@ -77,4 +78,6 @@ desktop program. Change the drawing there, not the files.
   can try things without touching your own.
 - `JOB_HUNT_HOME` moves both folders at once. Set it when you try things with setup finished, and set the backup's folder too:
   backups go to your real Documents otherwise.
+- While the tour runs, `npm run dev` says that the page "was dropped from rendering". That's on purpose: the example pages
+  take its place, so nothing on the real page can be pressed during the tour.
 - `./start.sh` switches off Next.js's usage statistics. With `npm run dev`, run `npx next telemetry disable` once.

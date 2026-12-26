@@ -15,47 +15,17 @@ import { ErrorSummary, Field, ItemControls, moved, SaveBar } from "./editor-bits
 // About 4 characters per token for English text: close enough to compare sizes.
 const tokens = (text: string) => Math.round(text.length / 4);
 
-/**
- * Your profile as sections. Every fit check and draft sends it to the AI as it is, so it should say what the AI
- * needs to judge a job: where you may work, your languages, experience, skills, what you want, your deal-breakers.
- */
-/** `saved` is what the file holds when `initial` is a draft that isn't saved yet (from an imported resume). */
-export function ProfileEditor({ initial, saved: inFile }: { initial: ProfileDoc; saved?: ProfileDoc }) {
-  const [saved, setSaved] = useState(inFile ?? initial);
-  const [doc, setDoc] = useState(initial);
-  const [issues, setIssues] = useState<FieldIssue[]>([]);
-  const [justSaved, setJustSaved] = useState(false);
-  const [pending, start] = useTransition();
-  const text = formatProfile(doc);
-  const dirty = text !== formatProfile(saved);
+/** The profile's own words: who you are, then each section with its hint, and a menu to add one. */
+export function ProfileFields({ doc, onChange: change }: { doc: ProfileDoc; onChange: (next: ProfileDoc) => void }) {
   const missing = SUGGESTED_SECTIONS.filter((s) => !doc.sections.some((d) => hintFor(d.title) === s.hint));
-
-  const change = (next: ProfileDoc) => {
-    setDoc(next);
-    setJustSaved(false);
-  };
   const setSection = (i: number, patch: Partial<ProfileDoc["sections"][number]>) => change({ ...doc, sections: doc.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const addSection = (title: string) => {
     change({ ...doc, sections: [...doc.sections, { title, body: "" }] });
     requestAnimationFrame(() => document.getElementById(`profile-section-${doc.sections.length}-${title ? "body" : "title"}`)?.focus());
   };
-  const save = () =>
-    start(async () => {
-      const result = await saveProfile(doc);
-      if (!result.ok) return setIssues(result.issues);
-      setIssues([]);
-      setSaved(doc);
-      setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 3000);
-    });
 
   return (
-    <div className="grid gap-4">
-      <ErrorSummary issues={issues} scope="profile" describe={() => "Profile"} />
-      <p className="text-sm text-muted-foreground">
-        Sent with every fit check and draft, about <span className="font-medium text-foreground tabular-nums">{tokens(text)}</span> tokens. Write plainly: the AI reads it as it is.
-      </p>
-
+    <>
       <Field id="profile-intro" label="Who you are" hint="A line or two: your name, your profession, your level.">
         <Textarea id="profile-intro" value={doc.intro} onChange={(e) => change({ ...doc, intro: e.target.value })} rows={3} placeholder="Your name, your profession and how long you have done it, and the kind of role you want next." className="field-sizing-content min-h-20" />
       </Field>
@@ -106,6 +76,45 @@ export function ProfileEditor({ initial, saved: inFile }: { initial: ProfileDoc;
           <DropdownMenuItem onClick={() => addSection("")}>Your own section</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+    </>
+  );
+}
+
+/**
+ * Your profile as sections. Every fit check and draft sends it to the AI as it is, so it should say what the AI
+ * needs to judge a job: where you may work, your languages, experience, skills, what you want, your deal-breakers.
+ */
+export function ProfileEditor({ initial }: { initial: ProfileDoc }) {
+  const [saved, setSaved] = useState(initial);
+  const [doc, setDoc] = useState(initial);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
+  const [justSaved, setJustSaved] = useState(false);
+  const [pending, start] = useTransition();
+  const text = formatProfile(doc);
+  const dirty = text !== formatProfile(saved);
+
+  const change = (next: ProfileDoc) => {
+    setDoc(next);
+    setJustSaved(false);
+  };
+  const save = () =>
+    start(async () => {
+      const result = await saveProfile(doc);
+      if (!result.ok) return setIssues(result.issues);
+      setIssues([]);
+      setSaved(doc);
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 3000);
+    });
+
+  return (
+    <div className="grid gap-4">
+      <ErrorSummary issues={issues} scope="profile" describe={() => "Profile"} />
+      <p className="text-sm text-muted-foreground">
+        Sent with every fit check and draft, about <span className="font-medium text-foreground tabular-nums">{tokens(text)}</span> tokens. Write plainly: the AI reads it as it is.
+      </p>
+
+      <ProfileFields doc={doc} onChange={change} />
 
       <SaveBar dirty={dirty} pending={pending} saved={justSaved} what="profile" onSave={save} onReset={() => (setDoc(saved), setIssues([]))} />
     </div>

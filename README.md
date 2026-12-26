@@ -20,8 +20,9 @@ Get the newest version from the **[download page](https://github.com/AbdenourWN/
 
 They are for 64-bit Intel and AMD computers. The other files on that page are for the app's own updates.
 
-You also need one AI: Claude or OpenAI by API key, Claude Code, Codex, OpenRouter, Gemini, or a model on your own
-computer (Ollama, LM Studio). The setup guide helps you connect it, then asks for your resume, the jobs you want and where.
+You also need one AI: Claude Code, Codex, Gemini (with your Google account through Antigravity, or an API key), Claude or
+OpenAI by API key, OpenRouter, or a model on your own computer (Ollama, LM Studio). The setup guide helps you connect it, then asks for your resume, the jobs you want and where.
+A short tour then shows what each page does.
 
 The app looks for a new version once a day and asks before it downloads one. The `.deb` can't update itself: it opens the
 download page instead.

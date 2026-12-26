@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ListLink } from "@/components/list-memory";
 import { Logo } from "@/components/logo";
+import { useTourPage } from "@/components/tour/tour-page";
 import { usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,10 @@ const ITEMS = [
   { href: "/notifications", label: "Notifications", icon: Bell, count: (d: MenuData) => d.unread },
 ];
 
+/** Each item's name for the guided tour, which lights some of them up. */
+const spotOf = (href: string) => `nav-${href.slice(1) || "inbox"}`;
+export const MENU_SPOTS = ITEMS.map((item) => spotOf(item.href));
+
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/jobs");
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -64,7 +69,7 @@ function NavMenu({ pathname, data }: { pathname: string | null; data: MenuData |
         const active = pathname !== null && isActive(pathname, href);
         const n = data && count ? count(data) : 0;
         return (
-          <SidebarMenuItem key={href}>
+          <SidebarMenuItem key={href} data-tour={spotOf(href)}>
             <SidebarMenuButton
               render={<ListLink href={href} />}
               isActive={active}
@@ -91,7 +96,10 @@ function NavMenu({ pathname, data }: { pathname: string | null; data: MenuData |
 }
 
 function ActiveNavMenu({ data }: { data: MenuData | null }) {
-  return <NavMenu pathname={usePathname()} data={data} />;
+  // During the guided tour, the page its stop is on.
+  const tourPage = useTourPage();
+  const pathname = usePathname();
+  return <NavMenu pathname={tourPage ?? pathname} data={data} />;
 }
 
 /** GitHub's own mark: the icon set has no brand logos. */

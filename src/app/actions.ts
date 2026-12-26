@@ -13,6 +13,7 @@ import { isTech } from "@/candidate/words";
 import { getDb } from "@/db/client";
 import { rebuildSearches } from "@/search/save";
 import { COUNTRIES } from "@/lib/places";
+import { LocationLists } from "@/sources/list-schema";
 import { canFix, deleteAnswer, getDraft, putAnswer, setFixDeclined, setFlagCleared } from "@/db/drafts";
 import { queueFills } from "@/db/fills";
 import { markAllRead, markRead } from "@/db/notifications";
@@ -278,28 +279,6 @@ export async function saveSearchSettings(input: z.input<typeof SearchSettings>):
   refresh();
   return dropped;
 }
-
-const Code = z.string().refine((c) => COUNTRIES.some((k) => k.code === c), "Not a country the app knows");
-const LocationLists = z
-  .array(
-    z.object({
-      id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-      name: z.string().trim().min(1).max(60),
-      active: z.boolean(),
-      remote: z.boolean(),
-      places: z
-        .array(
-          z.discriminatedUnion("kind", [
-            z.object({ kind: z.literal("country"), code: Code, focus: z.boolean().optional() }),
-            z.object({ kind: z.literal("city"), name: z.string().trim().min(2).max(60), country: Code }),
-          ]),
-        )
-        .max(200),
-    }),
-  )
-  .min(1)
-  .max(50)
-  .refine((lists) => lists.some((l) => l.active && (l.places.length || l.remote)), "Switch on at least one list that has a place, or remote jobs.");
 
 /** Settings, Search tab: your location lists. The ones switched on are where the next collect searches. */
 export async function saveLocationLists(input: z.input<typeof LocationLists>) {

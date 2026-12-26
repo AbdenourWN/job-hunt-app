@@ -64,7 +64,7 @@ export function placesText(db: AppDb): string {
 export async function suggestSearch(db: AppDb, files: { profile: string; cv: string }, draft: PrefsDraft, runner?: ClaudeRunner): Promise<Suggestion> {
   const answer = await askAI(
     db,
-    { task: "search", purpose: "search-help", system: SEARCH_SYSTEM, prompt: searchPrompt(files.profile, files.cv, placesText(db), draft), schema: SearchAnswer, model: getSetting(db, "searchModel"), effort: getSetting(db, "searchEffort") ?? undefined },
+    { task: "search", purpose: "search-help", system: SEARCH_SYSTEM, prompt: searchPrompt(files.profile, files.cv, draft.places || placesText(db), draft), schema: SearchAnswer, model: getSetting(db, "searchModel"), effort: getSetting(db, "searchEffort") ?? undefined },
     runner,
   );
   const titles = [...new Set(answer.titles.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 2 && t.length <= 60))].slice(0, MAX_TITLES);

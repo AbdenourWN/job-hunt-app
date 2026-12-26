@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { runnerFor, type ClaudeRunner } from "@/claude/cli";
 import { strictSchema } from "./strict";
-import { fixNote, noUsage, readJson, type AdapterAsk, type AdapterReply, type Usage } from "./types";
+import { noUsage, readJson, wholePrompt, type AdapterAsk, type AdapterReply, type Usage } from "./types";
 
 const BIN = process.env.CODEX_BIN ?? (process.platform === "win32" ? "codex.cmd" : "codex");
 export const runCodex: ClaudeRunner = runnerFor(BIN, "codex", { shell: process.platform === "win32" && !process.env.CODEX_BIN });
@@ -31,15 +31,6 @@ export function codexArgs(ask: Pick<AdapterAsk, "model">, schemaFile: string, an
     ...(ask.model ? ["-m", ask.model] : []),
     "-",
   ];
-}
-
-/** What goes in on stdin: our instructions first, as Codex keeps its own, then the question and a second try's correction. */
-export function codexPrompt(ask: AdapterAsk): string {
-  return [
-    `Instructions:\n${ask.system}`,
-    `Question:\n${ask.prompt}`,
-    ...(ask.fix ? [`Your first answer:\n${ask.fix.said}`, fixNote(ask.fix.why)] : []),
-  ].join("\n\n");
 }
 
 /** The JSON events Codex printed, one a line. */
@@ -80,7 +71,7 @@ export async function askCodex(ask: AdapterAsk, runner: ClaudeRunner = runCodex)
     const schemaFile = path.join(dir, "schema.json");
     const answerFile = path.join(dir, "answer.json");
     writeFileSync(schemaFile, JSON.stringify(strictSchema(ask.jsonSchema)), "utf8");
-    const reply = await runner(codexArgs(ask, schemaFile, answerFile), codexPrompt(ask), dir);
+    const reply = await runner(codexArgs(ask, schemaFile, answerFile), wholePrompt(ask), dir);
     // The runner keeps only the end of what Codex printed: its last line, the finished turn, is read whole.
     const usage = codexUsage(reply.json?.type === "turn.completed" ? JSON.stringify(reply.json) : reply.output, ask.model);
     let text = "";

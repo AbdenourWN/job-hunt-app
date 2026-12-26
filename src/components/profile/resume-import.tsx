@@ -17,10 +17,9 @@ const size = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).
 
 /**
  * Import from a resume: drop a file or paste the text. The file is read on this computer; the AI then writes a
- * draft you review part by part. Nothing changes your profile or CV until you save it in the editors.
+ * draft you review part by part. Nothing changes your profile or CV until you save it there.
  */
-/** `reviewBase`: where an import's review opens, followed by its id (Settings, or the setup wizard). */
-export function ResumeImport({ last, reviewBase = "/settings/import/" }: { last: { id: number; source: string; when: string; state: "reading" | "ready" | "failed" } | null; reviewBase?: string }) {
+export function ResumeImport({ last }: { last: { id: number; source: string; when: string; state: "reading" | "ready" | "failed" } | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -48,7 +47,7 @@ export function ResumeImport({ last, reviewBase = "/settings/import/" }: { last:
       else if (file) form.set("file", file);
       const r = await startResumeImport(form);
       if ("error" in r) return setError(r.error);
-      router.push(`${reviewBase}${r.id}`);
+      router.push(`/settings/import/${r.id}`);
     });
 
   return (
@@ -121,7 +120,7 @@ export function ResumeImport({ last, reviewBase = "/settings/import/" }: { last:
             ) : last ? (
               <span className="text-muted-foreground">
                 Last import: {last.source}, {last.when} ·{" "}
-                <Link href={`${reviewBase}${last.id}`} className="font-medium text-primary hover:underline">
+                <Link href={`/settings/import/${last.id}`} className="font-medium text-primary hover:underline">
                   {last.state === "reading" ? "still reading" : last.state === "ready" ? "review it" : "see what went wrong"}
                 </Link>
               </span>

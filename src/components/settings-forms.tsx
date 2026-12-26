@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { removeAnswer, saveAnswer, saveSearchSettings } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -63,6 +63,22 @@ export function useSave() {
   return { pending, saved, error, setError, run };
 }
 
+/**
+ * What a form holds: it starts as what is saved, and takes what is saved again when that changes, by your own save or
+ * from elsewhere. Don't give the form a key made of its values instead: each save would then swap it for a new one, which
+ * never says "Saved".
+ */
+export function useSavedValue<T extends object>(saved: T, onNew?: () => void): [T, Dispatch<SetStateAction<T>>] {
+  const [value, setValue] = useState(saved);
+  const now = JSON.stringify(saved);
+  const [from, setFrom] = useState(now);
+  if (now !== from) {
+    setFrom(now);
+    setValue(saved);
+    onNew?.();
+  }
+  return [value, setValue];
+}
 
 export interface SearchValues {
   days: number;
@@ -212,12 +228,11 @@ export function SearchForm({ initial }: { initial: SearchValues }) {
 }
 
 function AnswerCard({ answer }: { answer: Answer }) {
-  const [question, setQuestion] = useState(answer.question);
-  const [text, setText] = useState(answer.answer);
+  const [v, setV] = useSavedValue({ question: answer.question, text: answer.answer });
   const [asking, setAsking] = useState(false);
   const save = useSave();
   const [removing, startRemove] = useTransition();
-  const changed = question.trim() !== answer.question || text.trim() !== answer.answer;
+  const changed = v.question.trim() !== answer.question || v.text.trim() !== answer.answer;
   return (
     <li className="animate-rise rounded-xl bg-muted/40 p-4 ring-1 ring-foreground/5">
       <form
@@ -225,7 +240,7 @@ function AnswerCard({ answer }: { answer: Answer }) {
         onSubmit={(e) => {
           e.preventDefault();
           save.run(async () => {
-            const ok = await saveAnswer({ id: answer.id, question, answer: text });
+            const ok = await saveAnswer({ id: answer.id, question: v.question, answer: v.text });
             if (!ok) save.setError("Another answer already has this question.");
             return ok;
           });
@@ -234,11 +249,11 @@ function AnswerCard({ answer }: { answer: Answer }) {
         <label htmlFor={`q-${answer.id}`} className="sr-only">
           Question
         </label>
-        <Input id={`q-${answer.id}`} value={question} onChange={(e) => setQuestion(e.target.value)} className="font-semibold" />
+        <Input id={`q-${answer.id}`} value={v.question} onChange={(e) => setV({ ...v, question: e.target.value })} className="font-semibold" />
         <label htmlFor={`a-${answer.id}`} className="sr-only">
           Answer
         </label>
-        <Textarea id={`a-${answer.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(8, Math.max(2, Math.ceil(text.length / 110)))} />
+        <Textarea id={`a-${answer.id}`} value={v.text} onChange={(e) => setV({ ...v, text: e.target.value })} rows={Math.min(8, Math.max(2, Math.ceil(v.text.length / 110)))} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SaveRow {...save} disabled={!changed} />
           <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setAsking(true)}>
@@ -304,7 +319,7 @@ export function AnswersEditor({ answers, controls }: { answers: Answer[]; contro
       {controls}
       <ul className={cn("grid gap-3", !answers.length && "hidden")}>
         {answers.map((a) => (
-          <AnswerCard key={`${a.id}-${a.updatedAt}`} answer={a} />
+          <AnswerCard key={a.id} answer={a} />
         ))}
       </ul>
     </div>

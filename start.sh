@@ -138,7 +138,8 @@ step "AI"
 found_ai=0
 if command -v claude >/dev/null 2>&1; then ok "Claude Code found"; found_ai=1; fi
 if command -v codex >/dev/null 2>&1; then ok "Codex found"; found_ai=1; fi
-[ "$found_ai" = 1 ] || warn "Neither Claude Code nor Codex is installed. You can add OpenRouter, Gemini or a local model in Settings → AI."
+if command -v agy >/dev/null 2>&1 || [ -x "$HOME/.local/bin/agy" ] || [ -x "${LOCALAPPDATA:-/none}/agy/bin/agy.exe" ]; then ok "Antigravity found"; found_ai=1; fi
+[ "$found_ai" = 1 ] || warn "Claude Code, Codex and Antigravity aren't installed. You can add OpenRouter, Gemini or a local model in Settings → AI."
 
 # ---- 6. A browser for filling forms ----------------------------------------------------------------
 step "Browser"

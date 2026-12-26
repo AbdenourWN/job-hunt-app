@@ -11,6 +11,7 @@ import { SpendingForm } from "@/components/ai-settings";
 import { SortButton } from "@/components/sort-head";
 import { Pager } from "@/components/pager";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ReplayTourButton } from "@/components/tour/replay-button";
 import { UrlTabs } from "@/components/url-tabs";
 import { getDb } from "@/db/client";
 import { findAnswers, listAnswers, type Answer } from "@/db/drafts";
@@ -42,7 +43,7 @@ async function Settings({ searchParams }: { searchParams: Promise<Record<string,
 
   return (
     <>
-      <PageHeader title="Settings" description="Changes count from the next request or collect." />
+      <PageHeader title="Settings" description="Changes count from the next request or collect." actions={<ReplayTourButton />} />
       <UrlTabs key={tab} value={tab} className="animate-rise gap-4">
         <TabsList className="flex-wrap p-1 group-data-horizontal/tabs:h-auto">
           <TabsTrigger value="automatic" className="h-9 px-3.5">

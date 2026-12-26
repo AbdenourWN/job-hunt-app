@@ -3,7 +3,7 @@
 import { DatabaseBackup, HardDrive, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { backUpNow, saveBackup } from "@/app/data-actions";
-import { SaveRow } from "@/components/settings-forms";
+import { SaveRow, useSavedValue } from "@/components/settings-forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +21,7 @@ const EVERY: { value: BackupEvery; label: string }[] = [
 
 /** How often your data is backed up and where. The folder is typed or picked from the disks that are there now. */
 export function BackupSettings({ initial, places }: { initial: { every: BackupEvery; folder: string }; places: { label: string; folder: string }[] }) {
-  const [v, setV] = useState(initial);
+  const [v, setV] = useSavedValue(initial);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();

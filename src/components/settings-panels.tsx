@@ -43,7 +43,7 @@ export function AiPanels() {
   const taskProviders = getSetting(db, "taskProviders");
   return (
     <>
-      <Panel title="Your AIs" description="Claude Code and Codex use your plans through their programs. Add Claude or OpenAI by API key, OpenRouter, Gemini, a model on this computer or any OpenAI-style address.">
+      <Panel title="Your AIs" description="Claude Code, Codex and Antigravity use your plans through their programs. Add Claude or OpenAI by API key, OpenRouter, Gemini, a model on this computer or any OpenAI-style address.">
         <AiProviders providers={aiProviders.map((p) => ({ id: p.id, name: p.name, baseUrl: p.baseUrl, keyEnd: p.apiKey ? p.apiKey.slice(-4) : null }))} />
       </Panel>
       <Panel title="Who answers what" description="The AI, model and effort for each kind of request.">
@@ -66,8 +66,8 @@ function lastImportView() {
   return { id: last.id, source: last.source, when: ago(last.createdAt), state } as const;
 }
 
-/** Your profile and CV, each in its editor, under the resume import. `reviewBase` is where an import's review opens; `showOk` says that all is well. */
-export function ProfilePanel({ reviewBase = "/settings/import/", showOk = true }: { reviewBase?: string; showOk?: boolean }) {
+/** Your profile and CV, each in its editor, under the resume import. */
+export function ProfilePanel() {
   const { profile, cv, detailed, problems } = editorData();
   return (
     <div className="grid gap-4">
@@ -77,10 +77,10 @@ export function ProfilePanel({ reviewBase = "/settings/import/", showOk = true }
             <span className="whitespace-pre-wrap">{p}</span>
           </Notice>
         ))
-      ) : showOk && (
+      ) : (
         <Notice tone="green">Your profile and CV pass the check. Each save is checked again, and the old version is kept in private/history.</Notice>
       )}
-      <ResumeImport last={lastImportView()} reviewBase={reviewBase} />
+      <ResumeImport last={lastImportView()} />
       <ProfileTabs profile={profile} cv={cv} detailed={detailed} mode={getSetting(getDb(), "cvMode")} />
     </div>
   );
@@ -194,7 +194,7 @@ export async function DataPanels() {
               "none yet"
             )}
           </p>
-          <BackupSettings key={`${backup.every} ${folder}`} initial={{ every: backup.every, folder }} places={await backupPlaces()} />
+          <BackupSettings initial={{ every: backup.every, folder }} places={await backupPlaces()} />
           {backup.every !== "off" && sameDisk(folder, homeDir()) && <Notice>This folder is on the same disk as your data. If that disk fails, both are lost: a second disk is safer.</Notice>}
           <Notice tone="orange">
             Backups hold everything, your API keys and email app password too. Keep the folder private{/onedrive|dropbox|google drive/i.test(folder) ? ". This one is sent to a cloud service" : ""}. The sign-ins of the browser that fills forms

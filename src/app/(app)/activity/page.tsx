@@ -59,7 +59,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Record<string,
   // Two lists, each with its own pages and rows per page.
   const kinds = runKinds(db);
   const { purposes, models } = callChoices(db);
-  const aiNames: Record<string, string> = { claude: "Claude", codex: "Codex", ...Object.fromEntries(getSetting(db, "aiProviders").map((p) => [p.id, p.name])) };
+  const aiNames: Record<string, string> = { claude: "Claude", codex: "Codex", antigravity: "Antigravity", ...Object.fromEntries(getSetting(db, "aiProviders").map((p) => [p.id, p.name])) };
   const runFilters: RunFilters = { kind: kinds.find((k) => k === one(params.runKind)), status: (Object.keys(STATUS) as RunStatus[]).find((s) => s === one(params.runStatus)) };
   const callFilters: CallFilters = { purpose: purposes.find((p) => p === one(params.callFor)), model: models.find((m) => m === one(params.callModel)), ok: one(params.callResult) === "ok" ? true : one(params.callResult) === "failed" ? false : undefined };
   const runSort = await askedSort(params, RUN_SORT);
@@ -73,7 +73,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Record<string,
     <>
       <PageHeader
         title="Activity"
-        description="What the worker did, and each AI request. Claude's cost is at API prices (your plan isn't billed per request); OpenRouter's is what it charged; Codex and local models report no price. The daily cap counts these prices."
+        description="What the worker did, and each AI request. Claude's cost is at API prices (your plan isn't billed per request); OpenRouter's is what it charged; Codex, Antigravity and local models report no price. The daily cap counts these prices."
       />
       <div className="flex flex-wrap gap-3">
         <StatTile

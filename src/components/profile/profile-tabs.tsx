@@ -15,9 +15,6 @@ export interface ProfileTabsProps {
   /** Your detailed resume, or null while you have none. */
   detailed: CvForm | null;
   mode: CvMode;
-  /** What the files hold, when the rest is an imported resume's draft that isn't saved yet. */
-  saved?: { profile: ProfileDoc; cv: CvForm; detailed: CvForm | null };
-  start?: "profile" | "cv" | "detailed";
 }
 
 const TABS = [
@@ -27,9 +24,9 @@ const TABS = [
 ] as const;
 
 /** Your profile, your CV and your detailed resume, one at a time. All stay open when you switch, so unsaved changes aren't lost. */
-export function ProfileTabs({ profile, cv, detailed, mode, saved, start = "profile" }: ProfileTabsProps) {
+export function ProfileTabs({ profile, cv, detailed, mode }: ProfileTabsProps) {
   return (
-    <Tabs defaultValue={start} className="gap-4">
+    <Tabs defaultValue="profile" className="gap-4">
       <TabsList className="w-fit p-1 group-data-horizontal/tabs:h-auto">
         {TABS.map(({ value, label, icon: Icon }) => (
           <TabsTrigger key={value} value={value} className="h-9 px-3.5">
@@ -39,13 +36,13 @@ export function ProfileTabs({ profile, cv, detailed, mode, saved, start = "profi
         ))}
       </TabsList>
       <TabsContent value="profile" keepMounted className="data-hidden:hidden">
-        <ProfileEditor initial={profile} saved={saved?.profile} />
+        <ProfileEditor initial={profile} />
       </TabsContent>
       <TabsContent value="cv" keepMounted className="data-hidden:hidden">
-        <CvEditor initial={cv} saved={saved?.cv} />
+        <CvEditor initial={cv} />
       </TabsContent>
       <TabsContent value="detailed" keepMounted className="data-hidden:hidden">
-        <DetailedResume cv={cv} detailed={detailed} inFile={saved ? saved.detailed : detailed} mode={mode} />
+        <DetailedResume cv={cv} detailed={detailed} mode={mode} />
       </TabsContent>
     </Tabs>
   );

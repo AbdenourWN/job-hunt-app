@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Effort } from "@/ai/models";
 import type { BrowserChoice } from "@/apply/browsers";
 import type { MailSender } from "@/mail/send";
 import type { SetupState } from "@/setup/state";
+import type { TourState } from "@/setup/tour";
 import { NOT_SAVED } from "@/candidate/words";
 import type { Places } from "@/lib/places";
+import type { About } from "@/search/about";
 import type { JobPrefs } from "@/search/plan";
 import { DEFAULT_LOCATION_LISTS, placesOf, type LocationList } from "@/sources/locations";
 import { DEFAULT_SEARCHES } from "@/sources/searches";
@@ -29,7 +31,7 @@ export const WEB_SEARCH_TASKS: readonly AiTask[] = ["contact", "opinions"];
 
 /**
  * An AI you added that speaks the OpenAI chat format: OpenRouter, Ollama, LM Studio, Gemini by API key or any
- * other address. Claude Code and Codex are built in: they need no entry. The key stays in this database
+ * other address. Claude Code, Codex and Antigravity are built in: they need no entry. The key stays in this database
  * (data/, which git never uploads) and the screens show only its last 4 characters.
  */
 export interface ApiProvider {
@@ -78,7 +80,7 @@ export const DEFAULTS = {
   skipSites: ["whatjobs"],
   /** The AIs you added (ApiProvider). */
   aiProviders: [] as ApiProvider[],
-  /** Which AI answers each kind of request: "claude", "codex" or an added AI's id. A task missing here uses Claude. */
+  /** Which AI answers each kind of request: "claude", "codex", "antigravity" or an added AI's id. A task missing here uses Claude. */
   taskProviders: {} as Partial<Record<AiTask, string>>,
   /** The model and effort the fit check uses; null effort is Claude's own default. */
   fitModel: "claude-sonnet-4-6",
@@ -128,13 +130,17 @@ export const DEFAULTS = {
   /** The model and effort that read a resume you import into a draft CV and profile (one request per import). */
   resumeModel: "claude-sonnet-4-6",
   resumeEffort: "low" as Effort | null,
-  /** Your setup: the wizard's steps, what you confirmed, and when you finished (src/setup/state.ts). Null before the first look. */
+  /** Your setup: the AI that answered, what you confirmed, and when you finished (src/setup/state.ts). Null before the first save. */
   setup: null as SetupState | null,
   /** The model and effort of the search helper, which suggests job titles and levels from your resume (one request each time you ask). */
   searchModel: "claude-sonnet-4-6",
   searchEffort: "low" as Effort | null,
   /** What you look for, as the search helper keeps it: your field, titles, levels and freehire categories. Null before you set it. */
   jobPrefs: null as JobPrefs | null,
+  /** What setup knows about you before your job titles are saved (src/search/about.ts). Null once they are. */
+  aboutDraft: null as Partial<About> | null,
+  /** The guided tour after setup: the stop it's on, and when it finished (src/setup/tour-state.ts). Null for setups finished before it existed. */
+  tour: null as TourState | null,
   /** The apply browser: your default browser when it's Chromium-based ("auto"), a browser by name, or a program you point to. */
   applyBrowser: { choice: "auto", path: null } as BrowserChoice,
   /** How often your data is backed up, and where. Null: "Job Hunt App Backup Data" in your Documents. */
@@ -162,5 +168,7 @@ export const activePlaces = (db: AppDb): Places => ({ ...placesOf(getSetting(db,
 
 export function setSetting<K extends keyof Settings>(db: AppDb, key: K, value: Settings[K]) {
   const updatedAt = new Date().toISOString();
-  db.insert(settings).values({ key, value, updatedAt }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt } }).run();
+  // Null is a value here ("not connected", "the model's own effort"): it's stored as JSON, because the column refuses SQL's own.
+  const stored = value === null ? sql`'null'` : value;
+  db.insert(settings).values({ key, value: stored, updatedAt }).onConflictDoUpdate({ target: settings.key, set: { value: stored, updatedAt } }).run();
 }

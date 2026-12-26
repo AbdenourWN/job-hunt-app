@@ -127,11 +127,15 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** A picked value as a pill, and its remove button: the big ones setup uses. */
+export const CHIP = "inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-primary/70 bg-primary/15 pr-1 pl-3.5 text-[15px] font-medium";
+export const CHIP_X = "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
 /**
  * A list of short values as chips: type and press Enter (or a comma) to add, Backspace in an empty box to remove
  * the last, × to remove any. Pasting "a, b, c" adds three.
  */
-export function ChipsInput({ id, values, onChange, placeholder, invalid, describedBy }: { id: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; invalid?: boolean; describedBy?: string }) {
+export function ChipsInput({ id, values, onChange, placeholder, invalid, describedBy, large }: { id: string; values: string[]; onChange: (v: string[]) => void; placeholder: string; invalid?: boolean; describedBy?: string; large?: boolean }) {
   const [draft, setDraft] = useState("");
   const add = (text: string) => {
     const parts = text
@@ -148,11 +152,11 @@ export function ChipsInput({ id, values, onChange, placeholder, invalid, describ
     } else if (e.key === "Backspace" && !draft && values.length) onChange(values.slice(0, -1));
   };
   return (
-    <div className={cn("flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-1.5 py-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30", invalid && "border-destructive ring-3 ring-destructive/20")}>
+    <div className={cn("flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-1.5 py-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30", large && "min-h-13 gap-2 rounded-[10px] p-1.5", invalid && "border-destructive ring-3 ring-destructive/20")}>
       {values.map((v, i) => (
-        <span key={`${v}-${i}`} className="inline-flex max-w-full items-center gap-1 rounded-md bg-(--glow) py-0.5 pr-0.5 pl-2 text-sm ring-1 ring-(--brand-1)/15 ring-inset">
+        <span key={`${v}-${i}`} className={large ? CHIP : "inline-flex max-w-full items-center gap-1 rounded-md bg-(--glow) py-0.5 pr-0.5 pl-2 text-sm ring-1 ring-(--brand-1)/15 ring-inset"}>
           <span className="truncate">{v}</span>
-          <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((_, j) => j !== i))} className="rounded p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+          <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((_, j) => j !== i))} className={large ? CHIP_X : "rounded p-0.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"}>
             <X className="size-3.5" aria-hidden="true" />
           </button>
         </span>
@@ -173,7 +177,7 @@ export function ChipsInput({ id, values, onChange, placeholder, invalid, describ
         placeholder={values.length ? "Add more…" : placeholder}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        className="h-7 min-w-32 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
+        className={cn("h-7 min-w-32 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground", large && "h-10 px-2 text-[15px]")}
       />
     </div>
   );

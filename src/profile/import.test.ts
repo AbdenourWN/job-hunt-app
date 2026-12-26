@@ -31,6 +31,7 @@ const ANSWER: ResumeAnswer = {
     softSkills: [],
   },
   profile: { intro: "Test Person, backend engineer.", sections: [{ title: "Skills", body: "Python, Go" }, { title: "Hobbies", body: "Chess" }, { title: "Deal-breakers", body: "" }] },
+  background: "a backend engineer with one internship",
   questions: ["Which countries may you work in without a visa?"],
 };
 
@@ -55,7 +56,7 @@ describe("the draft from a resume", () => {
 
   it("has a shape any AI can answer in, and tells the AI not to invent", () => {
     const schema = strictSchema(jsonSchemaOf(ResumeAnswer)) as { required: string[] };
-    expect(schema.required).toEqual(["cv", "profile", "questions"]);
+    expect(schema.required).toEqual(["cv", "profile", "background", "questions"]);
     expect(RESUME_SYSTEM).toMatch(/Never invent or guess a fact/);
     expect(RESUME_SYSTEM).toMatch(/Work authorization and location/);
   });

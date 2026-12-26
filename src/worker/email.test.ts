@@ -91,7 +91,7 @@ async function pressFind(contactId: number) {
 describe.skipIf(!testBrowser)("finding an email with Mailmeteor", () => {
   it("types the name and the site, presses nothing, then reads the verified address after you press Find", async () => {
     const ids = person("Dana Tester");
-    expect(await run("email-find", ids)).toMatchObject({ status: "done" });
+    expect(await run("email-find", ids)).toMatchObject({ status: "done", error: null });
     const tab = getContact(db, ids.contactId)!.finderTab!;
     // The tab was opened over another connection: this one may hear of it a moment later.
     const page = await vi.waitFor(async () => (await pageById(browser, tab)) ?? Promise.reject(new Error("no such tab yet")), { timeout: 10_000 });

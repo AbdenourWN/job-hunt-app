@@ -1,4 +1,4 @@
-/** What every AI adapter (Claude Code, Codex, an OpenAI-style API) takes and gives back, so askAI treats them alike. */
+/** What every AI adapter (Claude Code, Codex, Antigravity, an OpenAI-style API) takes and gives back, so askAI treats them alike. */
 import type { Effort } from "./models";
 
 export interface Usage {
@@ -46,6 +46,10 @@ export function readJson(text: string): unknown {
     return undefined;
   }
 }
+
+/** Everything in one text, for a program that keeps its own instructions: ours first, the question, and a second try's correction. */
+export const wholePrompt = (ask: AdapterAsk): string =>
+  [`Instructions:\n${ask.system}`, `Question:\n${ask.prompt}`, ...(ask.fix ? [`Your first answer:\n${ask.fix.said}`, fixNote(ask.fix.why)] : [])].join("\n\n");
 
 /** The words that tell the AI its first answer was refused, for a second try. */
 export const fixNote = (why: string) => `Your answer did not match the required JSON shape: ${why}\nReply again with only the JSON object, in exactly that shape.`;

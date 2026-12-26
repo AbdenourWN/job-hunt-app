@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { Closed } from "@/lib/closed";
 import type { Handler } from "@/worker/loop";
 import { checkSetup, FEATURE_NEEDS, gateFor, type Feature, type Gate } from "./checks";
-import { GUIDE } from "./guide";
+import { SHORT } from "./guide";
 import type { SetupStep } from "./state";
 
 /** A closed feature as its button shows it: the step to finish, its short name, and what its check found. */
@@ -19,7 +19,7 @@ export type ClosedFeatures = Partial<Record<Feature, ClosedFeature>>;
 
 const closedFrom = (gate: Gate): ClosedFeature => ({
   step: gate.needs[0].step,
-  needs: gate.needs.map((n) => GUIDE[n.step].short).join(", "),
+  needs: [...new Set(gate.needs.map((n) => SHORT[n.step]))].join(", "),
   why: gate.needs.map((n) => n.detail).join(" "),
 });
 

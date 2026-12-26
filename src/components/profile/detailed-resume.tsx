@@ -39,14 +39,14 @@ function ModeSwitch({ mode, ready }: { mode: CvMode; ready: boolean }) {
 }
 
 /** Your detailed resume: everything you've done, at any length, for the AI to write each job's CV from. Your CV stays as it is. */
-export function DetailedResume({ cv, detailed, inFile, mode }: { cv: CvForm; detailed: CvForm | null; inFile: CvForm | null; mode: CvMode }) {
+export function DetailedResume({ cv, detailed, mode }: { cv: CvForm; detailed: CvForm | null; mode: CvMode }) {
   const [copied, setCopied] = useState(false);
   const initial = detailed ?? (copied ? cv : null);
   return (
     <div className="grid gap-4">
-      <ModeSwitch mode={mode} ready={!!inFile} />
+      <ModeSwitch mode={mode} ready={!!detailed} />
       {initial ? (
-        <CvEditor detailed initial={initial} saved={inFile} />
+        <CvEditor detailed initial={initial} saved={detailed} />
       ) : (
         <section aria-labelledby="detailed-empty" className="grid justify-items-start gap-3 rounded-xl border border-dashed p-5">
           <h3 id="detailed-empty" className="flex items-center gap-2 font-semibold">

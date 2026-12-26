@@ -1,7 +1,7 @@
 {
   "name": "job-hunt-desktop",
   "productName": "Job Hunt",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Job Hunt as a program you install and open",
   "homepage": "https://github.com/AbdenourWN/job-hunt-app",

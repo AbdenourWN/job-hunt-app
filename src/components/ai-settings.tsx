@@ -13,7 +13,7 @@ import { isClaudeApi } from "@/ai/prices";
 import type { AiTask } from "@/db/settings";
 import { cn } from "@/lib/utils";
 import { apiItem, knownItem, ModelPicker } from "./model-picker";
-import { SaveRow, useSave } from "./settings-forms";
+import { SaveRow, useSave, useSavedValue } from "./settings-forms";
 
 /** An AI you added, as the screen may see it: never the key, only its last 4 characters. */
 export interface ProviderView {
@@ -250,6 +250,7 @@ export function AiProviders({ providers }: { providers: ProviderView[] }) {
   useEffect(() => look(), [look]);
 
   const codex = found?.codex;
+  const agy = found?.antigravity;
   const added = (baseUrl: string) => providers.some((p) => p.baseUrl.startsWith(baseUrl));
   const local = (["ollama", "lmstudio"] as const).filter((k) => found?.local[k] && !added(PRESETS.find((p) => p.key === k)!.baseUrl));
 
@@ -298,6 +299,34 @@ export function AiProviders({ providers }: { providers: ProviderView[] }) {
               {!codex ? <Status tone="muted" busy>Looking</Status> : codex.signedIn ? <Status tone="green">Signed in{codex.version ? ` · ${codex.version}` : ""}</Status> : codex.installed ? <Status tone="orange">Installed, not signed in</Status> : <Status tone="muted">Not installed</Status>}
             </span>
           </Row>
+          <Row>
+            <Tile icon={Gem} on={!!agy?.signedIn} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Antigravity</p>
+              <p className="text-sm text-muted-foreground">
+                Gemini with your Google login, through Google&apos;s agy program. It reports tokens, not prices: the daily cap doesn&apos;t count it.
+                {agy && !agy.installed && (
+                  <>
+                    {" "}
+                    To add it, follow{" "}
+                    <a href="https://antigravity.google/docs/getting-started?tab=cli" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                      Google&apos;s guide ↗
+                    </a>
+                    , then run <code className="rounded bg-muted px-1">agy login</code> in a terminal.
+                  </>
+                )}
+                {agy?.installed && !agy.signedIn && (
+                  <>
+                    {" "}
+                    Sign in: run <code className="rounded bg-muted px-1">agy login</code> in a terminal.
+                  </>
+                )}
+              </p>
+            </div>
+            <span role="status">
+              {!agy ? <Status tone="muted" busy>Looking</Status> : agy.signedIn ? <Status tone="green">Signed in{agy.version ? ` · ${agy.version}` : ""}</Status> : agy.installed ? <Status tone="orange">Installed, not signed in</Status> : <Status tone="muted">Not installed</Status>}
+            </span>
+          </Row>
         </ul>
       </section>
 
@@ -339,8 +368,11 @@ export function AiProviders({ providers }: { providers: ProviderView[] }) {
   );
 }
 
+type AiKind = "claude" | "codex" | "antigravity" | "api";
+const kindOf = (provider: string): AiKind => (provider === "claude" || provider === "codex" || provider === "antigravity" ? provider : "api");
+
 /** The effort levels a row can offer, and what "default" means there. */
-function effortChoices(kind: "claude" | "codex" | "api", model: string, info: ModelInfo | undefined): { levels: readonly Effort[]; fallback: string } {
+function effortChoices(kind: AiKind, model: string, info: ModelInfo | undefined): { levels: readonly Effort[]; fallback: string } {
   if (kind === "claude") {
     const m = claudeModel(model);
     return { levels: m?.efforts ?? EFFORTS, fallback: `Claude's default${m?.defaultEffort ? ` (${EFFORT_LABELS[m.defaultEffort]})` : ""}` };
@@ -353,23 +385,23 @@ function effortChoices(kind: "claude" | "codex" | "api", model: string, info: Mo
 
 function TaskRow({ initial, providers }: { initial: TaskView; providers: ProviderView[] }) {
   const info = TASKS[initial.task];
-  const [v, setV] = useState(initial);
   const [models, setModels] = useState<Record<string, ModelInfo[] | "failed">>({});
   const [result, setResult] = useState<{ tone: "green" | "red"; text: string } | null>(null);
+  const [v, setV] = useSavedValue(initial, () => setResult(null));
   const [testing, startTest] = useTransition();
   const save = useSave();
-  const kind = v.provider === "claude" ? "claude" : v.provider === "codex" ? "codex" : "api";
+  const kind = kindOf(v.provider);
   const dirty = v.provider !== initial.provider || v.model !== initial.model || v.effort !== initial.effort;
   const list = models[v.provider];
   const apiModels = Array.isArray(list) ? list : [];
   const modelInfo = apiModels.find((m) => m.id === v.model);
   const efforts = effortChoices(kind, v.model, modelInfo);
-  const note = kind === "claude" ? claudeModel(v.model)?.note : kind === "codex" ? CODEX_MODELS.find((m) => m.id === v.model)?.note ?? "Not tested with real Codex yet. Its effort can't be set here." : undefined;
+  const note = kind === "claude" ? claudeModel(v.model)?.note : kind === "codex" ? CODEX_MODELS.find((m) => m.id === v.model)?.note ?? "Not tested with real Codex yet. Its effort can't be set here." : kind === "antigravity" ? "Not tested with real Antigravity yet. Its models come from your Google account." : undefined;
   const noteId = `${initial.task}-note`;
 
-  // An added API's models come from its own list, fetched once per AI when the row needs it.
+  // An added API's models come from its own list, and Antigravity's from your account: fetched once per AI when the row needs it.
   useEffect(() => {
-    if (kind !== "api" || models[v.provider]) return;
+    if ((kind !== "api" && kind !== "antigravity") || models[v.provider]) return;
     let live = true;
     void modelsOf(v.provider).then((r) => live && setModels((m) => ({ ...m, [v.provider]: "models" in r ? r.models : "failed" })));
     return () => {
@@ -391,7 +423,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
   };
   const options = [
     { value: "claude", label: "Claude Code" },
-    ...(info.web ? [] : [{ value: "codex", label: "Codex" }]),
+    ...(info.web ? [] : [{ value: "codex", label: "Codex" }, { value: "antigravity", label: "Antigravity" }]),
     ...providers.filter((p) => !info.web || isClaudeApi(p)).map((p) => ({ value: p.id, label: p.name })),
   ];
   const effortItems = [...efforts.levels.map((e) => ({ value: e, label: EFFORT_LABELS[e] })), { value: "default", label: efforts.fallback }];
@@ -445,7 +477,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
             items={kind === "codex" ? CODEX_ITEMS : apiModels.map(apiItem)}
             value={v.model}
             onChange={pickModel}
-            placeholder={kind === "codex" ? "Codex's default" : list === undefined ? "Loading its models…" : "Search or type a model"}
+            placeholder={kind === "codex" ? "Codex's default" : kind === "antigravity" ? "Antigravity's default" : list === undefined ? "Loading its models…" : "Search or type a model"}
             invalid={kind === "api" && !v.model}
             describedBy={note ? noteId : undefined}
           />
@@ -470,7 +502,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
           </Select>
         ) : (
           <p id={`${initial.task}-effort`} className="flex h-8 items-center text-sm text-muted-foreground">
-            {kind === "codex" ? "Codex's own" : "The model's own"}
+            {kind === "codex" ? "Codex's own" : kind === "antigravity" ? "Part of the model" : "The model's own"}
           </p>
         )}
       </div>
@@ -500,6 +532,7 @@ function TaskRow({ initial, providers }: { initial: TaskView; providers: Provide
       {(note || list === "failed") && (
         <p id={noteId} className="text-xs text-muted-foreground lg:col-span-5">
           {list === "failed" && kind === "api" ? "Couldn't load its models: type one, or Check the AI above. " : ""}
+          {list === "failed" && kind === "antigravity" ? "Couldn't load its models: type one, or leave it empty for its default. " : ""}
           {note}
         </p>
       )}
@@ -519,7 +552,7 @@ export function TaskAis({ tasks, providers }: { tasks: TaskView[]; providers: Pr
       <p className="text-sm text-muted-foreground">Test asks the AI one tiny question with the row&apos;s model, before or after you save. Answers are checked against the shape the app needs; an AI other than Claude Code that gets it wrong is asked once more, except for web searches.</p>
       <ul className="grid gap-2">
         {tasks.map((t) => (
-          <TaskRow key={`${t.task}-${t.provider}-${t.model}-${t.effort}`} initial={t} providers={providers} />
+          <TaskRow key={t.task} initial={t} providers={providers} />
         ))}
       </ul>
     </div>

@@ -57,13 +57,13 @@ try {
   const { origin } = new URL(page.url());
   check(`opens on the setup guide, ${((Date.now() - started) / 1000).toFixed(1)} s after starting`, true);
   check("made its own database", existsSync(path.join(home, "data", "job-hunt.db")));
-  for (const p of ["/setup?step=ai", "/setup?step=places", "/setup?step=browser"]) {
+  for (const p of ["/setup", "/setup?step=jobs", "/setup?step=browser"]) {
     await page.goto(origin + p);
     await page.getByRole("heading").first().waitFor();
   }
   await page.goto(`${origin}/setup?step=ai`);
-  await page.getByRole("button", { name: "Add an AI" }).click();
-  check("its buttons work", await page.getByRole("button", { name: "Claude API" }).isVisible());
+  await page.getByText("An API key", { exact: true }).click();
+  check("its buttons work", await until(() => page.getByLabel("Your Claude key").isVisible(), 5000));
   if (shot) await page.screenshot({ path: shot });
   check("shows its logo", await page.locator('img[src*="logo-small"]').first().evaluate((i) => i.complete && i.naturalWidth > 0));
   check("the pages get none of Electron's powers", await page.evaluate(() => typeof require === "undefined" && typeof process === "undefined"));
@@ -97,8 +97,20 @@ try {
   check("and the letter", (await get("/drafts/2/letter"))?.subarray(0, 5).toString() === "%PDF-");
   const picture = await get("/drafts/2/cv?preview");
   check("shows the CV as a picture", picture?.subarray(1, 4).toString() === "PNG" && picture.length > 20_000);
-  await page.goto(`${origin}/setup?step=ai`);
-  check("setup has no PDF step, because it brings its own", !(await page.getByText("PDF maker").count()));
+  // The tour, from Settings: each stop, its end, and back to the page.
+  await page.goto(`${origin}/settings`);
+  await page.getByRole("button", { name: "Replay the tour" }).click();
+  const popUp = page.getByRole("dialog");
+  for (let n = 1; n <= 9; n++) {
+    await popUp.getByText(`${n} of 9`, { exact: true }).waitFor({ timeout: 10_000 });
+    if (n === 1) {
+      check("starts the tour with its button in focus", await until(() => page.evaluate(() => document.activeElement?.textContent === "Next"), 5000));
+      await page.keyboard.press("Enter");
+    } else await popUp.getByRole("button", { name: n < 9 ? /^(Next|Finish later)$/ : "Finish the tour" }).click();
+  }
+  await popUp.getByRole("button", { name: "Done" }).click();
+  const over = await popUp.waitFor({ state: "detached", timeout: 10_000 }).then(() => true, () => false);
+  check("shows the tour from Settings, to its end and back", over && (errors.length === 0 || (console.log(errors), false)));
   const backups = path.join(temp, "backups");
   check("backs up the data by itself", await until(() => existsSync(backups) && readdirSync(backups).some((n) => /^Job Hunt [\d-]+ [\d.]+$/.test(n)), 60_000));
   const second = browserVersion("src/db/migrate.ts");

@@ -524,7 +524,7 @@ export const claudeCalls = sqliteTable(
     runId: integer("run_id").references(() => runs.id, { onDelete: "set null" }),
     /** What it was for: "fit", "draft"… */
     purpose: text("purpose").notNull(),
-    /** The AI that answered: "claude", "codex" or an added AI's id (Settings, AI). */
+    /** The AI that answered: "claude", "codex", "antigravity" or an added AI's id (Settings, AI). */
     provider: text("provider").notNull().default("claude"),
     /** The model that answered, as the AI reports it ("claude-haiku-5-5"), or the one asked for. */
     model: text("model").notNull(),
@@ -742,6 +742,8 @@ export const notifications = sqliteTable(
 export interface ResumeDraft {
   cv: Record<string, unknown>;
   profile: { intro: string; sections: { title: string; body: string }[] };
+  /** Their experience in one line. Missing in drafts read before 0.10.0. */
+  background?: string;
   questions: string[];
 }
 

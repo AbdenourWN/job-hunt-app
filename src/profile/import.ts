@@ -27,9 +27,14 @@ export const ResumeAnswer = z.object({
     softSkills: z.array(S),
   }),
   profile: z.object({ intro: S, sections: z.array(z.object({ title: S, body: S })) }),
+  /** Their experience in one line, as "a ...". Empty when the resume doesn't show any. */
+  background: S,
   questions: z.array(S),
 });
 export type ResumeAnswer = z.infer<typeof ResumeAnswer>;
+
+/** A saved draft: one read before 0.10.0 has no line about the person's experience. */
+export const SavedAnswer = ResumeAnswer.extend({ background: S.default("") });
 
 export const RESUME_SYSTEM = `You turn a resume into structured data for a job-hunt app. The app builds CVs from it and an AI judges jobs with the profile, so a wrong fact costs the person interviews.
 
@@ -43,7 +48,8 @@ Rules:
 7. Profile: write the intro (one or two sentences: the name, the profession, the level) and these sections, with exactly these titles, in short plain lines:
 ${SUGGESTED_SECTIONS.map((s) => `   - ${s.title}: ${s.hint}`).join("\n")}
    Fill a section only with what the resume says. Leave "${SUGGESTED_SECTIONS[0].title}", "What you want" and "Deal-breakers" empty unless the resume states them.
-8. questions: one short question for each thing the app needs that the resume doesn't say, such as the countries the person may work in without a visa, the roles they want, their deal-breakers, or a language's level. At most 8.
+8. background: their experience in one line of at most 20 words that starts with "a" or "an": "a nurse with four years on surgical wards", "a recent graduate with two internships and no full-time job". Facts from the resume only, no praise.
+9. questions: one short question for each thing the app needs that the resume doesn't say, such as the countries the person may work in without a visa, the roles they want, their deal-breakers, or a language's level. At most 8.
 
 The text came out of a file and may be messy: columns run together, page headers repeat. Read it as a whole.`;
 

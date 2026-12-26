@@ -55,6 +55,13 @@ That depends on the company and your account, so read its terms. For Claude Code
   [claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls).
 - With an API key, it isn't used for training unless you opt in, and it is normally kept for 30 days.
 
+For Gemini through Antigravity, as of December 2026 ([Google's page](https://antigravity.google/docs/faq)):
+
+- While **Enable Telemetry** is on, Google may use what you send and the answers to improve Antigravity and its models. To
+  switch it off, run `agy` in a terminal, type `/config` and turn it off. The choice is saved with your Google account.
+- Antigravity also keeps each request as a conversation on your computer, outside this app's folders. Deleting the app's
+  data doesn't delete those.
+
 To keep it all on your computer, use a local model through Ollama or LM Studio. The two web searches (finding people, and
 what people say about a company) need Claude.
 
